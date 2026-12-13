@@ -2,41 +2,14 @@
     session_start();
     include_once('../functions/functions.php');
     $dbConnect = dbLink();
-    if($dbConnect){
-        echo '<!-- Connection established -->';
+
+    // Only logged-in users with the right position can do this
+    requireRole('admin', 'staff');
+    // Only accept form submissions (POST) that carry a valid CSRF token
+    requirePost();
+
+    $id = (int)($_POST['id'] ?? 0);
+    if ($id > 0) {
+        delRoutine($dbConnect, $id);
     }
-
-   //FUNCTION TO HOLD THE LOGIN (SHOULD GO IN ALL PAGES)
-    if($_SESSION['authenticate'] == 'yes'){
-        $validate = true;
-    } else{
-        $validate = validateUser($dbConnect, $username, $pwd, $position);
-    }
-
-    // login status
-   /*  if ($validate) {
-            echo '<p style="color:green;">Susccesfull login</p>'; 
-        } else {
-            echo '<p style="color:red;">Login failed</p>';  
-    } */
-    
-    //delete
-    $id= $_GET['id'];   
-     delRoutine($dbConnect, $id);
-
-?>
-<!DOCTYPE html>
-<html lang="en">
-<head>
-    <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Dell Routine</title>
-</head>
-<body onload="bounce()">
-    <script>
-        function bounce(){
-            window.location.href = "admin_editroutine.php";
-        }
-    </script>
-</body>
-</html>
+    redirect('admin_editRoutine.php');

@@ -13,6 +13,8 @@ Visitors can browse the gym's information, and logged-in users get a dashboard b
 - Login with username, password and position (admin / staff / client)
 - Passwords are stored hashed (`password_hash` / `password_verify`)
 - A session keeps the user logged in across pages; there is a logout link
+- Every management page checks the user's role on the server, so visitors cannot open it and staff and clients only reach what they are allowed to
+- Forms are protected with CSRF tokens, and all output is escaped against XSS
 
 **Admin dashboard**
 - Users: add, edit, delete

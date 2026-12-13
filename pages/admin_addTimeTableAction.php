@@ -2,43 +2,15 @@
     session_start();
     include_once('../functions/functions.php');
     $dbConnect = dbLink();
-    if($dbConnect){
-        echo '<!-- Connection established -->';
+
+    // Only logged-in users with the right position can do this
+    requireRole('admin');
+    // Only accept form submissions (POST) that carry a valid CSRF token
+    requirePost();
+
+    $image = saveUploadedImage($_FILES['image'] ?? null);
+    if ($image === null) {
+        exit('Please choose a JPG, PNG, GIF or WEBP image (max 5 MB). <a href="admin_addTimeTable.php">Back</a>');
     }
-
-   //FUNCTION TO HOLD THE LOGIN (SHOULD GO IN ALL PAGES)
-    if($_SESSION['authenticate'] == 'yes'){
-        $validate = true;
-    } else{
-        $validate = validateUser($dbConnect, $username, $pwd, $position);
-    }
-
-    // login status
-    /* if ($validate) {
-            echo '<p style="color:green;">Susccesfull login</p>'; 
-        } else {
-            echo '<p style="color:red;">Login failed</p>';  
-    }  */
-
-    showMem();
-    //MEMORY
-    $image = $_POST['image'];
-    
-    
-    $addTimeTable = addTimeTable($dbConnect, $image);
-?>
-<!DOCTYPE html>
-<html lang="en">
-<head>
-    <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>add_class_action</title>
-</head>
-<body onload="bounce()">
-    <script>
-            function bounce(){
-                window.location.href="time_table.php";
-            }
-    </script>
-</body>
-</html>
+    addTimeTable($dbConnect, $image);
+    redirect('time_table.php');

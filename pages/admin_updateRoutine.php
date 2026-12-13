@@ -2,31 +2,22 @@
     session_start();
     include_once('../functions/functions.php');
     $dbConnect = dbLink();
-    if($dbConnect){
-        echo '<!-- Connection established -->';
-    }
 
-   //FUNCTION TO HOLD THE LOGIN (SHOULD GO IN ALL PAGES)
-    if($_SESSION['authenticate'] == 'yes'){
-        $validate = true;
-    } else{
-        $validate = validateUser($dbConnect, $username, $pwd, $position);
-    }
+    // Only logged-in users with the right position can open this page
+    requireRole('admin', 'staff');
+    $validate = true;
 
-    // login status
-    /* if ($validate) {
-            echo '<p style="color:green;">Susccesfull login</p>'; 
-        } else {
-            echo '<p style="color:red;">Login failed</p>';  
-     } */
 
      //MEMORY that show the details the data selected 
      // these will return the details from specified filds of database.
-    $id= $_GET['id'];
+    $id = (int)($_GET['id'] ?? 0);
     $exercises= returnRoutineDetails($dbConnect, $id, 'exercises');
     $equipament = returnRoutineDetails($dbConnect, $id, 'equipament');
     $sets = returnRoutineDetails($dbConnect, $id, 'sets');
     $reps = returnRoutineDetails($dbConnect, $id, 'reps');
+    if ($exercises === null) {
+        redirect('admin_editRoutine.php');
+    }
     
 ?>
 <!DOCTYPE html>
@@ -66,12 +57,13 @@
             </h1>
         </div><br><br>
         <form class="login_form" action="admin_updateRoutineAction.php" method="POST">
+                    <?php echo csrfField(); ?>
                     <p class="p-home">Update Routine</p><br>
                     <input type="hidden" name="id" class="ipt-form" value="<?php echo $id; ?>"><BR>     
-                    <textarea type="text" name="exercises" class="ipt-form" placeholder="<?php echo $exercises; ?>"></textarea><BR><br>
-                    <input type="text" name="equipament" class="ipt-form" placeholder=" <?php echo $equipament; ?>"><BR>
-                    <input type="text" name="sets" class="ipt-form" placeholder="<?php echo $sets; ?>"><BR>
-                    <input type="text" name="reps" class="ipt-form" placeholder="<?php echo $reps; ?>"><BR><br>
+                    <textarea name="exercises" class="ipt-form" required><?php echo e($exercises); ?></textarea><BR><br>
+                    <input type="text" name="equipament" class="ipt-form" value="<?php echo e($equipament); ?>"><BR>
+                    <input type="text" name="sets" class="ipt-form" value="<?php echo e($sets); ?>"><BR>
+                    <input type="text" name="reps" class="ipt-form" value="<?php echo e($reps); ?>"><BR><br>
                     <input type="submit" class="send" value="Update">
                     
         </form>            

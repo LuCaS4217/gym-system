@@ -2,30 +2,20 @@
     session_start();
     include_once('../functions/functions.php');
     $dbConnect = dbLink();
-    if($dbConnect){
-        echo '<!-- Connection established -->';
-    }
 
-   //FUNCTION TO HOLD THE LOGIN (SHOULD GO IN ALL PAGES)
-    if($_SESSION['authenticate'] == 'yes'){
-        $validate = true;
-    } else{
-        $validate = validateUser($dbConnect, $username, $pwd, $position);
-    }
+    // Only logged-in users with the right position can open this page
+    requireRole('admin');
+    $validate = true;
 
-    // login status
-    /* if ($validate) {
-            echo '<p style="color:green;">Susccesfull login</p>'; 
-        } else {
-            echo '<p style="color:red;">Login failed</p>';  
-     } */
 
      //MEMORY that show the details the data selected 
      // these will return the details from specified filds of database.
-    $id= $_GET['id'];
+    $id = (int)($_GET['id'] ?? 0);
     $username = returnUsersDetails($dbConnect, $id, 'username');
-    $password = returnUsersDetails($dbConnect, $id, 'password');
     $position = returnUsersDetails($dbConnect, $id, 'position');
+    if ($username === null) {
+        redirect('admin_editUser.php');
+    }
 ?>
 <!DOCTYPE html>
 <html lang="en">
@@ -64,14 +54,15 @@
             </h1>
         </div><br><br>
         <form class="login_form" action="admin_updateAction.php" method="POST">
+                    <?php echo csrfField(); ?>
                     <p class="p-home">Update</p><br>
                     <input type="hidden" name="id" class="ipt-form" value="<?php echo $id; ?>"><BR>     
-                    <input type="text" name="username" class="ipt-form" placeholder=" <?php echo $username; ?>"><BR>
-                    <input type="password" name="password" class="ipt-form" placeholder="<?php echo $password; ?>"><BR><br>
+                    <input type="text" name="username" class="ipt-form" value="<?php echo e($username); ?>" required><BR>
+                    <input type="password" name="password" class="ipt-form" placeholder="New password (leave blank to keep current)" autocomplete="new-password"><BR><br>
                     <select name="position">
-                        <option value="admin"<?php echo $position ?>>admin</option>
-                        <option value="client" <?php echo $position ?>>client</option>
-                        <option value="staff" <?php echo $position ?>>Staff</option>
+                        <option value="admin" <?php echo $position === 'admin' ? 'selected' : ''; ?>>admin</option>
+                        <option value="client" <?php echo $position === 'client' ? 'selected' : ''; ?>>client</option>
+                        <option value="staff" <?php echo $position === 'staff' ? 'selected' : ''; ?>>Staff</option>
                     </select>
                     <input type="submit" class="send" value="Update">
                     

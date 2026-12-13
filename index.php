@@ -2,23 +2,9 @@
     session_start();
     include_once('functions/functions.php');
     $dbConnect = dbLink();
-    if($dbConnect){
-        echo '<!-- Connection established -->';
-    }
 
-   //FUNCTION TO HOLD THE LOGIN (SHOULD GO IN ALL PAGES)
-    if($_SESSION['authenticate'] == 'yes'){
-        $validate = true;
-    } else{
-        $validate = validateUser($dbConnect, $username, $pwd, $position);
-    }
+    $validate = isLoggedIn();
 
-    // login status
-    /* if ($validate) {
-            echo '<p style="color:green;">Susccesfull login</p>'; 
-        } else {
-            echo '<p style="color:red;">Login failed</p>';  
-        } */ 
 ?>
 <!DOCTYPE html>
 <html lang="en">

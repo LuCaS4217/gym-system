@@ -2,28 +2,19 @@
     session_start();
     include_once('../functions/functions.php');
     $dbConnect = dbLink();
-    if($dbConnect){
-        echo '<!-- Connection established -->';
-    }
 
-   //FUNCTION TO HOLD THE LOGIN (SHOULD GO IN ALL PAGES)
-    if($_SESSION['authenticate'] == 'yes'){
-        $validate = true;
-    } else{
-        $validate = validateUser($dbConnect, $username, $pwd, $position);
-    }
+    // Only logged-in users with the right position can open this page
+    requireRole('admin');
+    $validate = true;
 
-    // login status
-    /* if ($validate) {
-            echo '<p style="color:green;">Susccesfull login</p>'; 
-        } else {
-            echo '<p style="color:red;">Login failed</p>';  
-     } */
 
      //MEMORY that show the details the data selected 
      // these will return the details from specified filds of database.
-    $id= $_GET['id'];
+    $id = (int)($_GET['id'] ?? 0);
     $image = returnTimeTableDetails($dbConnect, $id, 'image');
+    if ($image === null) {
+        redirect('admin_editTimeTable.php');
+    }
     
     
 ?>
@@ -63,10 +54,12 @@
                 Update class
             </h1>
         </div><br><br>
-        <form class="login_form" action="admin_updateTimeTableAction.php" method="POST">
+        <form class="login_form" action="admin_updateTimeTableAction.php" method="POST" enctype="multipart/form-data">
+                    <?php echo csrfField(); ?>
                     <p class="p-home">Update Time-Table</p><br>
                     <input type="hidden" name="id" class="ipt-form" value="<?php echo $id; ?>"><BR>     
-                    <input class="ipt-form" type="file" name="image" placeholder="<?php echo $image; ?>"><BR><br>
+                    <p class="p-home">Current: <?php echo e($image); ?></p>
+                    <input class="ipt-form" type="file" name="image" accept="image/*" required><BR><br>
                     <input type="submit" class="send" value="Update">
                     
         </form>            

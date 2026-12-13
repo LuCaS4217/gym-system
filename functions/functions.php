@@ -1,558 +1,476 @@
 <?php
+// ---------------------------------------------------------------------------
+// DATABASE
+// ---------------------------------------------------------------------------
+
+// One shared PDO connection. Stops the page with a clear message if MySQL is down.
 function dbLink(){
+    static $pdo = null;
+    if ($pdo !== null) {
+        return $pdo;
+    }
+
     $db_user = 'mri';
     $db_pass = 'password';
     $db_host = 'localhost';
-    $db = 'gym';
+    $db_name = 'gym';
 
-    try{
-        $db = new PDO("mysql:host=$db_host;dbname=$db", $db_user,$db_pass);
-    } catch(Exception $e){
-        echo "unable to access. ";
+    try {
+        $pdo = new PDO("mysql:host=$db_host;dbname=$db_name;charset=utf8mb4", $db_user, $db_pass, [
+            PDO::ATTR_ERRMODE            => PDO::ERRMODE_EXCEPTION,
+            PDO::ATTR_DEFAULT_FETCH_MODE => PDO::FETCH_ASSOC,
+        ]);
+    } catch (PDOException $e) {
+        error_log('Database connection failed: ' . $e->getMessage());
+        http_response_code(500);
+        exit('Unable to connect to the database. Please try again later.');
     }
-    error_reporting(0);
-    return $db;
+    return $pdo;
 }
 $dbConnect = dbLink();
 
-/* function to se the flow of connection*/
-function showMem(){
-        echo '<pre style="color: red;">';
-        echo '<h3 style="color: red;">Post</h3>';
-        print_r($_POST);
-        echo '<h3 style="color: red;">Get</h3>';
-        print_r($_GET);
-        echo '<h3 style="color: red;">Session</h3>';
-        print_r($_SESSION);
-        echo '</pre>';
-    }
+// ---------------------------------------------------------------------------
+// HELPERS
+// ---------------------------------------------------------------------------
 
-//validate username and password function
-// validation with no encription
-/* function validateUser($dbConnect, $username, $pwd, $position){
-    $sql = "SELECT * FROM users";
-    foreach ($dbConnect->query($sql) as $row){
-        if($username == $row['username'] && $pwd == $row['password'] && $position == $row['position']){
-            //here is necessary to use the same of input tag from form!!!
-                $_SESSION['username'] = $username;
-                $_SESSION['pwd'] = $pwd;
-                $_SESSION['position'] = $position;
-                $_SESSION['userid'] = $row['id'];
-                $_SESSION['authenticate'] = 'yes';
-                return true;
-            
-        }
-    }
-    return false;
-} */
+// Escape text before printing it into HTML (prevents XSS).
+function e($value){
+    return htmlspecialchars((string)$value, ENT_QUOTES, 'UTF-8');
+}
 
-// validation with encription    
+// Send the browser to another page and stop.
+function redirect($url){
+    header('Location: ' . $url);
+    exit;
+}
+
+// Accept only POST requests that carry a valid CSRF token.
+function requirePost(){
+    if ($_SERVER['REQUEST_METHOD'] !== 'POST') {
+        http_response_code(405);
+        exit('Method not allowed.');
+    }
+    $token = $_POST['csrf_token'] ?? '';
+    if (empty($_SESSION['csrf_token']) || !hash_equals($_SESSION['csrf_token'], $token)) {
+        http_response_code(400);
+        exit('Invalid or expired form. Please go back, reload the page and try again.');
+    }
+}
+
+function csrfToken(){
+    if (empty($_SESSION['csrf_token'])) {
+        $_SESSION['csrf_token'] = bin2hex(random_bytes(32));
+    }
+    return $_SESSION['csrf_token'];
+}
+
+// Hidden input to put inside every form that changes data.
+function csrfField(){
+    return '<input type="hidden" name="csrf_token" value="' . e(csrfToken()) . '">';
+}
+
+// Small POST form used for every DELETE button.
+function deleteButton($action, $id){
+    return '<form class="inline-form" action="' . e($action) . '" method="POST" onsubmit="return confirm(\'Delete this item?\');">'
+        . csrfField()
+        . '<input type="hidden" name="id" value="' . (int)$id . '">'
+        . '<button type="submit" class="link-btn danger">DELETE</button>'
+        . '</form>';
+}
+
+// ---------------------------------------------------------------------------
+// LOGIN / ACCESS CONTROL
+// ---------------------------------------------------------------------------
+
+function isLoggedIn(){
+    return ($_SESSION['authenticate'] ?? '') === 'yes';
+}
+
+// Stop the page unless the logged-in user has one of the given positions.
+function requireRole(...$roles){
+    if (!isLoggedIn()) {
+        redirect('login.php');
+    }
+    if (!in_array($_SESSION['position'] ?? '', $roles, true)) {
+        http_response_code(403);
+        exit('You do not have permission to open this page. <a href="dashboard.php">Back to dashboard</a>');
+    }
+}
+
+// Check username, password and position. On success, start a fresh logged-in session.
 function validateUser($dbConnect, $username, $pwd, $position){
-    $sql = "SELECT * FROM users";
-    foreach ($dbConnect->query($sql) as $row){
-        if($username == $row['username'] && $pwd == password_verify($pwd,$row['password']) && $position == $row['position']){
-            //here is necessary to use the same of input tag from form!!!
-                $_SESSION['username'] = $username;
-                $_SESSION['pwd'] = $pwd;
-                $_SESSION['position'] = $position;
-                $_SESSION['userid'] = $row['id'];
-                $_SESSION['authenticate'] = 'yes';
-                return true;
-           
-        }
+    if ($username === null || $pwd === null || $position === null || $username === '' || $pwd === '') {
+        return false;
+    }
+    $stmt = $dbConnect->prepare("SELECT id, username, password, position FROM users WHERE username = :un AND position = :pst LIMIT 1");
+    $stmt->execute([':un' => $username, ':pst' => $position]);
+    $row = $stmt->fetch();
+
+    if ($row && password_verify($pwd, $row['password'])) {
+        session_regenerate_id(true);
+        $_SESSION['username']     = $row['username'];
+        $_SESSION['position']     = $row['position'];
+        $_SESSION['userid']       = (int)$row['id'];
+        $_SESSION['authenticate'] = 'yes';
+        return true;
     }
     return false;
 }
 
+$validPositions = ['admin', 'staff', 'client'];
 
-//Admin Section !!!
+// ---------------------------------------------------------------------------
+// USERS (admin)
+// ---------------------------------------------------------------------------
 
- //ADMIN ADD USER
-    // add user with no encription
-    /* function addUser($dbConnect, $username, $pwd, $position){
-        $q = "INSERT INTO USERS(id,username,password,position) VALUES (NULL,:un,:pwd,:pst)";
-        $query = $dbConnect->prepare($q);
-        $query->bindParam(":un",$username);
-        $query->bindParam(":pwd",$pwd);
-        $query->bindParam(":pst",$position);
-        $result = $query->execute();
-        return $result;
+function addUser($dbConnect, $username, $pwd, $position){
+    $encpwd = password_hash($pwd, PASSWORD_DEFAULT);
+    $query = $dbConnect->prepare("INSERT INTO users (username, password, position) VALUES (:un, :pwd, :pst)");
+    return $query->execute([':un' => $username, ':pwd' => $encpwd, ':pst' => $position]);
+}
 
-    } */
-   
-    //add user with encription
-    function addUser($dbConnect, $username, $pwd, $position){
-        $encpwd = password_hash($pwd, PASSWORD_DEFAULT);
-        $q = "INSERT INTO USERS(id,username,password,position) VALUES (NULL,:un,:pwd,:pst)";
-        $query = $dbConnect->prepare($q);
-        $query->bindParam(":un",$username);
-        $query->bindParam(":pwd",$encpwd);
-        $query->bindParam(":pst",$position);
-        $result = $query->execute();
-        return $result;
- 
-    }
-    
-
- //ADMIN EDIT AND CHECK USERS
- // here is necessary these three functions.
-    function showUsersInfo($dbConnect){
-        $sql = "SELECT * FROM users";
-        foreach ($dbConnect->query($sql) as $row) {
-            echo '
-            <table class="updateTable">
+function showUsersInfo($dbConnect){
+    foreach ($dbConnect->query("SELECT id, username, position FROM users") as $row) {
+        echo '
+        <table class="updateTable">
             <thead>
                 <tr>
                     <th>Username</th>
-                    <th>Password</th>
                     <th>Position</th>
-                    <th>ID</th>
+                    <th>Actions</th>
                 </tr>
             </thead>
-            <tbody>    
+            <tbody>
                 <tr>
-                    <td>' .$row['username']. '</td>
-                    <td>' .$row['password']. '</td>
-                    <td>' .$row['position']. ' </td>
-                    <td> 
-                    <a href="admin_updateUser.php?id=' .$row['id']. '  "> UPDATE </a>
-                    <a style=" color:#FF0000;" href="admin_delUser.php?id=' .$row['id']. '  ">DELETE</a>
+                    <td>' . e($row['username']) . '</td>
+                    <td>' . e($row['position']) . '</td>
+                    <td>
+                        <a href="admin_updateUser.php?id=' . (int)$row['id'] . '">UPDATE</a>
+                        ' . deleteButton('admin_delUser.php', $row['id']) . '
                     </td>
                 </tr>
-            </tbody>    
-            </table>
-            ';
-        }
+            </tbody>
+        </table>
+        ';
     }
+}
 
-    function returnUsersDetails($dbConnect, $id, $fieldName){
-        $sql = "SELECT * FROM users";
-        foreach($dbConnect->query($sql) as $row) {
-            if ($id == $row['id']) {
-                return $row[$fieldName];
-            }
-        }
+// Return one column of one row, looked up by id.
+function returnRowField($dbConnect, $table, $id, $fieldName){
+    static $allowed = [
+        'users'      => ['id', 'username', 'password', 'position'],
+        'classes'    => ['id', 'class_name', 'description'],
+        'routines'   => ['id', 'exercises', 'equipament', 'sets', 'reps'],
+        'time_table' => ['id', 'image'],
+    ];
+    if (!isset($allowed[$table]) || !in_array($fieldName, $allowed[$table], true)) {
+        return null;
     }
+    $stmt = $dbConnect->prepare("SELECT `$fieldName` FROM `$table` WHERE id = :id LIMIT 1");
+    $stmt->execute([':id' => (int)$id]);
+    $value = $stmt->fetchColumn();
+    return $value === false ? null : $value;
+}
 
-    function updateUsers($dbConnect, $id, $username, $password, $position){
-        $sql = $dbConnect->prepare("UPDATE users SET 
-         username = :un,
-         password = :pwd,
-         position = :pst
-         WHERE id = :id");
+function returnUsersDetails($dbConnect, $id, $fieldName){
+    return returnRowField($dbConnect, 'users', $id, $fieldName);
+}
 
-         $sql->bindValue(':id', $id);
-         $sql->bindValue(':un', $username);
-         $sql->bindValue(':pwd', $password);
-         $sql->bindValue(':pst', $position);
-
-         $sql->execute();
+// Leave the password blank to keep the current one.
+function updateUsers($dbConnect, $id, $username, $password, $position){
+    if ($password === null || $password === '') {
+        $sql = $dbConnect->prepare("UPDATE users SET username = :un, position = :pst WHERE id = :id");
+        return $sql->execute([':id' => $id, ':un' => $username, ':pst' => $position]);
     }
+    $sql = $dbConnect->prepare("UPDATE users SET username = :un, password = :pwd, position = :pst WHERE id = :id");
+    return $sql->execute([
+        ':id'  => $id,
+        ':un'  => $username,
+        ':pwd' => password_hash($password, PASSWORD_DEFAULT),
+        ':pst' => $position,
+    ]);
+}
 
-// ADMIN DELETE
-    function delUser($dbConnect, $id){
-        $sql = "DELETE FROM users WHERE id = :id";
-        $stmt = $dbConnect->prepare($sql);
-        $stmt-> bindValue(':id', $id);
-        $stmt->execute();
-    }
+// Deleting a user also removes their class and routine links.
+function delUser($dbConnect, $id){
+    $dbConnect->prepare("DELETE FROM user_class WHERE userid = :id")->execute([':id' => $id]);
+    $dbConnect->prepare("DELETE FROM user_routine WHERE userid = :id")->execute([':id' => $id]);
+    $dbConnect->prepare("DELETE FROM users WHERE id = :id")->execute([':id' => $id]);
+}
 
-// ADMIN CLASSES SECTION
+// ---------------------------------------------------------------------------
+// CLASSES (admin)
+// ---------------------------------------------------------------------------
 
-    //Admin add classes
-    function addClass($dbConnect, $class_name, $description){
-        $q = "INSERT INTO CLASSES (id,class_name,description) VALUES (NULL,:cn,:dsc)";
-        $query = $dbConnect->prepare($q);
-        $query->bindParam(":cn",$class_name);
-        $query->bindParam(":dsc",$description);
-        $result = $query->execute();
-        return $result;
+function addClass($dbConnect, $class_name, $description){
+    $query = $dbConnect->prepare("INSERT INTO classes (class_name, description) VALUES (:cn, :dsc)");
+    return $query->execute([':cn' => $class_name, ':dsc' => $description]);
+}
 
-    }
-
-    //ADMIN EDIT AND CHECK CLASSES
-     function showClassInfo($dbConnect){
-        $sql = "SELECT * FROM classes";
-        foreach ($dbConnect->query($sql) as $row) {
-            echo '
-            <table class="updateTable">
+function showClassInfo($dbConnect){
+    foreach ($dbConnect->query("SELECT * FROM classes") as $row) {
+        echo '
+        <table class="updateTable">
             <thead>
                 <tr>
-                    <th>class_name</th>
-                    <th>description</th>
-                    <th>ID</th>
+                    <th>Class name</th>
+                    <th>Description</th>
+                    <th>Actions</th>
                 </tr>
             </thead>
-            <tbody>    
+            <tbody>
                 <tr>
-                    <td>' .$row['class_name']. '</td>
-                    <td>' .$row['description']. '</td>
-                    <td> 
-                    <a href="admin_updateClass.php?id='.$row['id']. '  "> UPDATE </a>
-                    <a style=" color:#FF0000;" href="admin_delClass.php?id='.$row['id']. '  ">DELETE</a>
+                    <td>' . e($row['class_name']) . '</td>
+                    <td>' . e($row['description']) . '</td>
+                    <td>
+                        <a href="admin_updateClass.php?id=' . (int)$row['id'] . '">UPDATE</a>
+                        ' . deleteButton('admin_delClass.php', $row['id']) . '
                     </td>
                 </tr>
-            </tbody>    
-            </table>
-            ';
-        }
+            </tbody>
+        </table>
+        ';
     }
+}
 
-    function updateClass($dbConnect, $id, $class_name, $description){
-        $sql = $dbConnect->prepare("UPDATE classes SET 
-         class_name = :cn,
-         description = :dsc
-         WHERE id = :id");
+function updateClass($dbConnect, $id, $class_name, $description){
+    $sql = $dbConnect->prepare("UPDATE classes SET class_name = :cn, description = :dsc WHERE id = :id");
+    return $sql->execute([':id' => $id, ':cn' => $class_name, ':dsc' => $description]);
+}
 
-         $sql->bindValue(':id', $id);
-         $sql->bindValue(':cn', $class_name);
-         $sql->bindValue(':dsc', $description);
-       
+function returnClassDetails($dbConnect, $id, $fieldName){
+    return returnRowField($dbConnect, 'classes', $id, $fieldName);
+}
 
-         $sql->execute();
-    }
+function delClass($dbConnect, $id){
+    $dbConnect->prepare("DELETE FROM user_class WHERE classid = :id")->execute([':id' => $id]);
+    $dbConnect->prepare("DELETE FROM classes WHERE id = :id")->execute([':id' => $id]);
+}
 
-    function returnClassDetails($dbConnect, $id, $fieldName){
-        $sql = "SELECT * FROM classes";
-        foreach($dbConnect->query($sql) as $row) {
-            if ($id == $row['id']) {
-                return $row[$fieldName];
-            }
-        }
-    }
+// ---------------------------------------------------------------------------
+// ROUTINES (admin + staff)
+// ---------------------------------------------------------------------------
 
-    
+function addRoutine($dbConnect, $exercises, $equipament, $sets, $reps){
+    $query = $dbConnect->prepare("INSERT INTO routines (exercises, equipament, sets, reps) VALUES (:exe, :eqp, :st, :rp)");
+    return $query->execute([':exe' => $exercises, ':eqp' => $equipament, ':st' => $sets, ':rp' => $reps]);
+}
 
-    //admin delete classes
-    function delClass($dbConnect, $id){
-        $sql = "DELETE FROM classes WHERE id = :id";
-        $stmt = $dbConnect->prepare($sql);
-        $stmt-> bindValue(':id', $id);
-        $stmt->execute();
-    }
-
-    //ADMIN ROUTINE SECTION
-    //admin add routine
-    
-    function addRoutine($dbConnect,$exercises, $equipament, $sets, $reps ){
-        $q = "INSERT INTO routines (id,exercises, equipament, sets, reps) VALUES (NULL,:exe,:eqp,:st,:rp)";
-        $query = $dbConnect->prepare($q);
-        $query->bindParam(":exe",$exercises);
-        $query->bindParam(":eqp",$equipament);
-        $query->bindParam(":st",$sets);
-        $query->bindParam(":rp",$reps);
-        $result = $query->execute();
-        return $result;
-
-    }
-
-    //ADMIN EDIT AND CHECK USERS
- // here is necessary these three functions.
-    function showRoutineInfo($dbConnect){
-        $sql = "SELECT * FROM routines";
-        foreach ($dbConnect->query($sql) as $row) {
-            echo '
-            <table class="updateTable">
+function showRoutineInfo($dbConnect){
+    foreach ($dbConnect->query("SELECT * FROM routines") as $row) {
+        echo '
+        <table class="updateTable">
             <thead>
                 <tr>
                     <th>Exercises</th>
-                    <th>equipament</th>
-                    <th>sets</th>
-                    <th>reps</th>
-                    <th>ID</th>
+                    <th>Equipment</th>
+                    <th>Sets</th>
+                    <th>Reps</th>
+                    <th>Actions</th>
                 </tr>
             </thead>
-            <tbody>    
+            <tbody>
                 <tr>
-                    <td>' .$row['exercises']. ' </td>
-                    <td>' .$row['equipament']. '</td>
-                    <td>' .$row['sets']. '</td>
-                    <td>' .$row['reps']. ' </td>
-                    <td> 
-                    <a href="admin_updateRoutine.php?id=' .$row['id']. '  "> UPDATE </a>
-                    <a style=" color:#FF0000;" href="admin_delRoutine.php?id=' .$row['id']. '  ">DELETE</a>
+                    <td>' . e($row['exercises']) . '</td>
+                    <td>' . e($row['equipament']) . '</td>
+                    <td>' . e($row['sets']) . '</td>
+                    <td>' . e($row['reps']) . '</td>
+                    <td>
+                        <a href="admin_updateRoutine.php?id=' . (int)$row['id'] . '">UPDATE</a>
+                        ' . deleteButton('admin_delRoutine.php', $row['id']) . '
                     </td>
                 </tr>
-            </tbody>    
-            </table>
-            ';
-        }
+            </tbody>
+        </table>
+        ';
     }
+}
 
-    function updateRoutine($dbConnect, $id, $exercises, $equipament, $sets, $reps){
-        $sql = $dbConnect->prepare("UPDATE routines SET 
-         exercises = :exe,
-         equipament = :eqp,
-         sets = :st,
-         reps = :rp
-         WHERE id = :id");
+function updateRoutine($dbConnect, $id, $exercises, $equipament, $sets, $reps){
+    $sql = $dbConnect->prepare("UPDATE routines SET exercises = :exe, equipament = :eqp, sets = :st, reps = :rp WHERE id = :id");
+    return $sql->execute([':id' => $id, ':exe' => $exercises, ':eqp' => $equipament, ':st' => $sets, ':rp' => $reps]);
+}
 
-         $sql->bindValue(':id', $id);
-         $sql->bindValue(":exe",$exercises);
-         $sql->bindValue(":eqp",$equipament);
-         $sql->bindValue(":st",$sets);
-         $sql->bindValue(":rp",$reps);
-       
-         $sql->execute();
+function returnRoutineDetails($dbConnect, $id, $fieldName){
+    return returnRowField($dbConnect, 'routines', $id, $fieldName);
+}
+
+function delRoutine($dbConnect, $id){
+    $dbConnect->prepare("DELETE FROM user_routine WHERE routineid = :id")->execute([':id' => $id]);
+    $dbConnect->prepare("DELETE FROM routines WHERE id = :id")->execute([':id' => $id]);
+}
+
+// ---------------------------------------------------------------------------
+// TIME-TABLE (admin)
+// ---------------------------------------------------------------------------
+
+// Save an uploaded image into /images. Returns the new file name, or null if it is not a valid image.
+function saveUploadedImage($file){
+    if (!isset($file['error']) || $file['error'] !== UPLOAD_ERR_OK) {
+        return null;
     }
-
-    function returnRoutineDetails($dbConnect, $id, $fieldName){
-        $sql = "SELECT * FROM routines";
-        foreach($dbConnect->query($sql) as $row) {
-            if ($id == $row['id']) {
-                return $row[$fieldName];
-            }
-        }
+    if ($file['size'] > 5 * 1024 * 1024) {
+        return null;
     }
-
-     //admin delete Routines
-    function delRoutine($dbConnect, $id){
-        $sql = "DELETE FROM routines WHERE id = :id";
-        $stmt = $dbConnect->prepare($sql);
-        $stmt-> bindValue(':id', $id);
-        $stmt->execute();
+    $types = [IMAGETYPE_JPEG => 'jpg', IMAGETYPE_PNG => 'png', IMAGETYPE_GIF => 'gif', IMAGETYPE_WEBP => 'webp'];
+    $info = @getimagesize($file['tmp_name']);
+    if ($info === false || !isset($types[$info[2]])) {
+        return null;
     }
-
-    //ADMIN TIME-TABLE SECTION
-    // admin ADD time-table
-    function addTimeTable($dbConnect, $image){
-        $q = "INSERT INTO time_table (id,image) VALUES (NULL,:img)";
-        $query = $dbConnect->prepare($q);
-        $query->bindParam(":img",$image);
-        $result = $query->execute();
-        return $result;
-
+    $name = 'timetable_' . bin2hex(random_bytes(6)) . '.' . $types[$info[2]];
+    $target = __DIR__ . '/../images/' . $name;
+    if (!move_uploaded_file($file['tmp_name'], $target)) {
+        return null;
     }
+    return $name;
+}
 
-    //admin Update time table
-    function showTimeTableInfo($dbConnect){
-        $sql = "SELECT * FROM time_table";
-        foreach ($dbConnect->query($sql) as $row) {
-            echo '
-            <table class="updateTable">
-              
+function addTimeTable($dbConnect, $image){
+    $query = $dbConnect->prepare("INSERT INTO time_table (image) VALUES (:img)");
+    return $query->execute([':img' => $image]);
+}
+
+function showTimeTableInfo($dbConnect){
+    foreach ($dbConnect->query("SELECT * FROM time_table") as $row) {
+        echo '
+        <table class="updateTable">
+            <tr>
                 <th>
-                    
-                    ' .$row['image']. '
-                   
-                    <a href="admin_updateTimeTable.php?id=' .$row['id']. '  "> UPDATE </a>
-                    <a style=" color:#FF0000;" href="admin_delTimeTable.php?id=' .$row['id']. '  ">DELETE</a>
-               </th>     
-                 
-            </table>
-            ';
-        }
+                    <img class="thumb" src="../images/' . e(basename($row['image'])) . '" alt="time-table image"><br>
+                    ' . e($row['image']) . '
+                    <a href="admin_updateTimeTable.php?id=' . (int)$row['id'] . '">UPDATE</a>
+                    ' . deleteButton('admin_delTimeTable.php', $row['id']) . '
+                </th>
+            </tr>
+        </table>
+        ';
     }
+}
 
-    function updateTimeTable($dbConnect, $id, $image){
-        $sql = $dbConnect->prepare("UPDATE time_table SET 
-         image = :img         
-         WHERE id = :id");
+function updateTimeTable($dbConnect, $id, $image){
+    $sql = $dbConnect->prepare("UPDATE time_table SET image = :img WHERE id = :id");
+    return $sql->execute([':id' => $id, ':img' => $image]);
+}
 
-         $sql->bindValue(':id', $id);
-         $sql->bindValue(":img",$image);
-         $sql->execute();
+function returnTimeTableDetails($dbConnect, $id, $fieldName){
+    return returnRowField($dbConnect, 'time_table', $id, $fieldName);
+}
+
+function displayTimeTable($dbConnect){
+    foreach ($dbConnect->query("SELECT * FROM time_table") as $row) {
+        echo '<img src="../images/' . e(basename($row['image'])) . '" alt="time-table image">';
     }
+}
 
-    function returnTimeTableDetails($dbConnect, $id, $fieldName){
-        $sql = "SELECT * FROM time_table";
-        foreach($dbConnect->query($sql) as $row) {
-            if ($id == $row['id']) {
-                return $row[$fieldName];
-            }
-        }
+function delTimeTable($dbConnect, $id){
+    $dbConnect->prepare("DELETE FROM time_table WHERE id = :id")->execute([':id' => $id]);
+}
+
+// ---------------------------------------------------------------------------
+// LINK USERS TO CLASSES / ROUTINES (admin + staff)
+// ---------------------------------------------------------------------------
+
+function displayUser($dbConnect){
+    foreach ($dbConnect->query("SELECT username, position FROM users") as $row) {
+        echo '<td><h4 class="p-home">' . e($row['username']) . ' - ' . e($row['position']) . '</h4></td>';
     }
+}
 
-    //function to display Time-Table image
-    function displayTimeTable($dbConnect){
-        $sql = "SELECT * FROM time_table";
-        foreach ($dbConnect->query($sql) as $row){
-            echo '
-                <img src="../images/'.$row['image'].'" alt="time-Table image">
-            ';
-        }
+function displayClasses($dbConnect){
+    foreach ($dbConnect->query("SELECT class_name FROM classes") as $row) {
+        echo '<td><h4 class="p-home">' . e($row['class_name']) . '</h4></td>';
     }
+}
 
-    //admin delete time-table
-    function delTimeTable($dbConnect, $id){
-        $sql = "DELETE FROM time_table WHERE id = :id";
-        $stmt = $dbConnect->prepare($sql);
-        $stmt-> bindValue(':id', $id);
-        $stmt->execute();
+function addUserClass($dbConnect, $clientid, $classid){
+    $query = $dbConnect->prepare("INSERT INTO user_class (userid, classid) VALUES (:clientid, :classid)");
+    return $query->execute([':clientid' => $clientid, ':classid' => $classid]);
+}
+
+function dropDownUser($dbConnect){
+    echo '<select name="username">';
+    foreach ($dbConnect->query("SELECT id, username FROM users") as $row) {
+        echo '<option value="' . (int)$row['id'] . '">' . e($row['username']) . '</option>';
     }
+    echo '</select>';
+}
 
-    //ADMIN LINK SECTION
-    // admin link user to class
-    function displayUser($dbConnect){
-        $sql = "SELECT * FROM users";
-        foreach ($dbConnect->query($sql) as $row) {
-            
-            
-            echo '
-                <td>
-                    <h4 class="p-home">' . $row['username'] . ' - ' . $row['position'] . '</h4>
-                </td>
-                ';
-        }
+function dropDownClass($dbConnect){
+    echo '<select name="class">';
+    foreach ($dbConnect->query("SELECT id, class_name FROM classes") as $row) {
+        echo '<option value="' . (int)$row['id'] . '">' . e($row['class_name']) . '</option>';
     }
-    
-    function displayClasses($dbConnect){
-        $sql = "SELECT * FROM classes";
-        foreach ($dbConnect->query($sql) as $row) {
-            
-            
-            echo '
-                <td>
-                    <h4 class="p-home">' . $row['class_name'] .'</h4>
-                </td>
-                ';
-        }
+    echo '</select>';
+}
+
+function displayLinkUserClass($dbConnect){
+    $sql = "SELECT uc.id, u.username, c.class_name
+            FROM user_class uc
+            JOIN users u ON u.id = uc.userid
+            JOIN classes c ON c.id = uc.classid";
+    foreach ($dbConnect->query($sql) as $row) {
+        echo '<h4 class="p-home">' . e($row['username']) . ' attends the class: ' . e($row['class_name']) . '</h4>'
+            . deleteButton('admin_delLinkUserClass.php', $row['id']);
     }
+}
 
-    //function to link
-    function addUserClass($dbConnect, $clientid, $classid){
-        echo $clientid.' -- '.$classid;
-        $q = "INSERT INTO user_class(id,userid,classid) VALUES (NULL,:clientid,:classid)";
-        $query = $dbConnect->prepare($q);
-        $query->bindParam(":clientid",$clientid);
-        $query->bindParam(":classid",$classid);        
-        $result = $query->execute();
-        return $result;
+function delLinkUserClass($dbConnect, $id){
+    $dbConnect->prepare("DELETE FROM user_class WHERE id = :id")->execute([':id' => $id]);
+}
 
+function displayRoutines($dbConnect){
+    foreach ($dbConnect->query("SELECT * FROM routines") as $row) {
+        echo '<td><h4 class="p-home">' . e($row['exercises']) . '<br>' . e($row['equipament']) . '<br>'
+            . e($row['sets']) . '<br>' . e($row['reps']) . '</h4></td>';
     }
+}
 
-    // admin link from with dropdown
-
-    function dropDownUser($dbConnect){
-        $sql = "SELECT * FROM users";
-        echo '<select name="username">';
-        foreach ($dbConnect->query($sql) as $row) {
-            echo '<option value="'.$row['id'].'">'.$row['username'].'</option>';
-        }
-        echo'</select>';
+function dropDownRoutine($dbConnect){
+    echo '<select name="routine">';
+    foreach ($dbConnect->query("SELECT id, exercises FROM routines") as $row) {
+        echo '<option value="' . (int)$row['id'] . '">' . e($row['exercises']) . '</option>';
     }
-    function dropDownClass($dbConnect){
-        $sql = "SELECT * FROM classes";
-        echo '<select name="class">';
-        foreach ($dbConnect->query($sql) as $row) {
-            echo '<option value="'.$row['id'].'">'.$row['class_name'].'</option>';
-        }
-        echo'</select>';
+    echo '</select>';
+}
+
+function addUserRoutine($dbConnect, $clientid, $routineid){
+    $query = $dbConnect->prepare("INSERT INTO user_routine (userid, routineid) VALUES (:clientid, :routineid)");
+    return $query->execute([':clientid' => $clientid, ':routineid' => $routineid]);
+}
+
+function displayLinkUserRoutine($dbConnect){
+    $sql = "SELECT ur.id, u.username, r.exercises, r.equipament, r.sets, r.reps
+            FROM user_routine ur
+            JOIN users u ON u.id = ur.userid
+            JOIN routines r ON r.id = ur.routineid";
+    foreach ($dbConnect->query($sql) as $row) {
+        echo '<h4 class="p-home">' . e($row['username']) . ' workout routine: ' . e($row['exercises']) . ' - '
+            . e($row['equipament']) . ' - ' . e($row['sets']) . ' - ' . e($row['reps']) . '</h4>'
+            . deleteButton('admin_delLinkUserRoutine.php', $row['id']);
     }
+}
 
-    // display user to class table 
-    function displayLinkUserClass($dbConnect){
-        $sql="SELECT * FROM user_class";
-        foreach ($dbConnect->query($sql) as $row) {
-            $name = returnUsersDetails($dbConnect, $row['userid'], 'username');
-            $class = returnClassDetails($dbConnect, $row['classid'], 'class_name');
-            echo '
-                <h4 class="p-home">'.$name.' attends the class: '.$class.'</h4>
-                <a style=" color:#FF0000;" href="admin_delLinkUserClass.php?id=' .$row['id']. '">DELETE</a>
-           ';
+function delLinkUserRoutine($dbConnect, $id){
+    $dbConnect->prepare("DELETE FROM user_routine WHERE id = :id")->execute([':id' => $id]);
+}
 
-        }
+// ---------------------------------------------------------------------------
+// DASHBOARD: what the logged-in user is linked to
+// ---------------------------------------------------------------------------
 
+function displayLinkedUserClasses($dbConnect, $userid){
+    $query = $dbConnect->prepare("SELECT c.class_name FROM user_class uc JOIN classes c ON c.id = uc.classid WHERE uc.userid = :userid");
+    $query->execute([':userid' => $userid]);
+    foreach ($query as $row) {
+        echo '<h4 class="p-home">' . e($row['class_name']) . '</h4>';
     }
+}
 
-    //admin DELETE link user to class
-    function delLinkUserClass($dbConnect, $id){
-        $sql = "DELETE FROM user_class WHERE id = :id";
-        $stmt = $dbConnect->prepare($sql);
-        $stmt-> bindValue(':id', $id);
-        $stmt->execute();
+function displayLinkedUserRoutine($dbConnect, $userid){
+    $query = $dbConnect->prepare("SELECT r.exercises, r.equipament, r.sets, r.reps FROM user_routine ur JOIN routines r ON r.id = ur.routineid WHERE ur.userid = :userid");
+    $query->execute([':userid' => $userid]);
+    foreach ($query as $row) {
+        echo '<h4 class="p-home"> * ' . e($row['exercises']) . '<br>  ' . e($row['equipament']) . '<br> '
+            . e($row['sets']) . '<br> ' . e($row['reps']) . '</h4>';
     }
-
-
-    // admin link user to Routine
-    function displayRoutines($dbConnect){
-        $sql = "SELECT * FROM routines";
-        foreach ($dbConnect->query($sql) as $row) {
-            
-            
-            echo '
-                <td>
-                    <h4 class="p-home">' . $row['exercises'].'<br>'.$row['equipament'].'<br>'.$row['sets'] .'<br>'.$row['reps'] .'</h4>
-                </td>
-                ';
-        }
-    }
-
-    // admin link from with dropdown
-    function dropDownRoutine($dbConnect){
-        $sql = "SELECT * FROM routines";
-        echo '<select name="routine">';
-        foreach ($dbConnect->query($sql) as $row) {
-            echo '<option value="'.$row['id'].'">'.$row['exercises'].'</option>';
-        }
-        echo'</select>';
-    }
-
-    //function to link
-    function addUserRoutine($dbConnect, $clientid, $routineid){
-        echo $clientid.' -- '.$routineid;
-        $q = "INSERT INTO user_routine(id,userid,routineid) VALUES (NULL,:clientid,:routineid)";
-        $query = $dbConnect->prepare($q);
-        $query->bindParam(":clientid",$clientid);
-        $query->bindParam(":routineid",$routineid);        
-        $result = $query->execute();
-        return $result;
-
-    }
-
-    // display user to routine table 
-    function displayLinkUserRoutine($dbConnect){
-        $sql="SELECT * FROM user_routine";
-        foreach ($dbConnect->query($sql) as $row) {
-            $name = returnUsersDetails($dbConnect, $row['userid'], 'username');
-            $routine = returnRoutineDetails($dbConnect, $row['routineid'], 'exercises');
-            $eqp = returnRoutineDetails($dbConnect, $row['routineid'], 'equipament');
-            $st = returnRoutineDetails($dbConnect, $row['routineid'], 'sets');
-            $rp = returnRoutineDetails($dbConnect, $row['routineid'], 'reps');
-            echo '
-                <h4 class="p-home">'.$name.' workout routine: '.$routine.' - '.$eqp.' - '.$st.' - '.$rp.'</h4>
-                <a style=" color:#FF0000;" href="admin_delLinkUserRoutine.php?id=' .$row['id']. '">DELETE</a>
-           ';
-
-        }
-
-    }
-
-    //admin DELETE link user to routine
-    function delLinkUserRoutine($dbConnect, $id){
-        $sql = "DELETE FROM user_routine WHERE id = :id";
-        $stmt = $dbConnect->prepare($sql);
-        $stmt-> bindValue(':id', $id);
-        $stmt->execute();
-    }
-
-    //function to display only classes that the user is linked
-    function displayLinkedUserClasses($dbConnect, $userid){
-        $sql = "SELECT * FROM user_class WHERE userid = :userid"; 
-        $query = $dbConnect->prepare($sql);
-        $query->bindParam(":userid", $userid);
-        $query->execute();
-        foreach($query as $row){
-            $class = returnClassDetails($dbConnect, $row['classid'], 'class_name');
-            echo '<h4 class="p-home">' .$class. '</h4>';
-        }
-    }
-
-     //function to display only Routines that the user is linked
-    function displayLinkedUserRoutine($dbConnect, $userid){
-        
-        $sql = "SELECT * FROM user_routine WHERE userid = :userid"; 
-        $query = $dbConnect->prepare($sql);
-        $query->bindParam(":userid", $userid);
-        $query->execute();
-        foreach($query as $row){
-            $routine = returnRoutineDetails($dbConnect, $row['routineid'], 'exercises');
-            $eqp = returnRoutineDetails($dbConnect, $row['routineid'], 'equipament');
-            $st = returnRoutineDetails($dbConnect, $row['routineid'], 'sets');
-            $rp = returnRoutineDetails($dbConnect, $row['routineid'], 'reps');
-            echo '<h4 class="p-home"> * ' .$routine. '<br>  ' .$eqp. '<br> ' .$st. '<br> ' .$rp. '</h4>';
-            
-        }
-    }
-
-?>
+}

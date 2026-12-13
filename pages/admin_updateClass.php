@@ -2,29 +2,20 @@
     session_start();
     include_once('../functions/functions.php');
     $dbConnect = dbLink();
-    if($dbConnect){
-        echo '<!-- Connection established -->';
-    }
 
-   //FUNCTION TO HOLD THE LOGIN (SHOULD GO IN ALL PAGES)
-    if($_SESSION['authenticate'] == 'yes'){
-        $validate = true;
-    } else{
-        $validate = validateUser($dbConnect, $username, $pwd, $position);
-    }
+    // Only logged-in users with the right position can open this page
+    requireRole('admin');
+    $validate = true;
 
-    // login status
-    /* if ($validate) {
-            echo '<p style="color:green;">Susccesfull login</p>'; 
-        } else {
-            echo '<p style="color:red;">Login failed</p>';  
-     } */
 
      //MEMORY that show the details the data selected 
      // these will return the details from specified filds of database.
-    $id= $_GET['id'];
+    $id = (int)($_GET['id'] ?? 0);
     $class_name = returnClassDetails($dbConnect, $id, 'class_name');
     $description = returnClassDetails($dbConnect, $id, 'description');
+    if ($class_name === null) {
+        redirect('admin_editClass.php');
+    }
     
 ?>
 <!DOCTYPE html>
@@ -64,10 +55,11 @@
             </h1>
         </div><br><br>
         <form class="login_form" action="admin_updateClassAction.php" method="POST">
+                    <?php echo csrfField(); ?>
                     <p class="p-home">Update Class</p><br>
                     <input type="hidden" name="id" class="ipt-form" value="<?php echo $id; ?>"><BR>     
-                    <input type="text" name="class_name" class="ipt-form" placeholder=" <?php echo $class_name; ?>"><BR>
-                    <input type="text" name="description" class="ipt-form" placeholder="<?php echo $description; ?>"><BR><br>
+                    <input type="text" name="class_name" class="ipt-form" value="<?php echo e($class_name); ?>" required><BR>
+                    <input type="text" name="description" class="ipt-form" value="<?php echo e($description); ?>"><BR><br>
                     <input type="submit" class="send" value="Update">
                     
         </form>            

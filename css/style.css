@@ -337,3 +337,26 @@ form{
     transition: 0.3s;
     padding: 0.6em;
 }
+/* DELETE buttons are small POST forms, styled to look like the old links */
+.inline-form {
+    display: inline;
+    margin: 0;
+}
+.link-btn {
+    background: none;
+    border: none;
+    font: inherit;
+    cursor: pointer;
+    padding: 0.6em;
+    text-decoration: none;
+}
+.link-btn.danger {
+    color: #FF0000;
+}
+.link-btn:hover {
+    text-decoration: underline;
+}
+.thumb {
+    max-width: 200px;
+    height: auto;
+}

@@ -7,6 +7,38 @@ Versions follow `MAJOR.MINOR.PATCH`. Each release has a matching Git tag.
 
 - Nothing yet.
 
+## [1.1.0] - 2026-12-13
+
+Security and bug-fix release after a full code review.
+
+### Security
+- **Access control:** admin pages and actions now require login. Staff can only manage routines and links, and clients only see their dashboard. Before this, anyone could open every admin page and change data without logging in.
+- **XSS:** all data printed on pages is now escaped.
+- **CSRF:** every form and DELETE button now has a security token, and deletes only work as POST requests (no more plain delete links).
+- Password hashes are no longer shown on the user list or edit form. The plain password is no longer kept in the session.
+- Login now starts a new session ID (prevents session fixation) and checks the password correctly with `password_verify`.
+- Removed the debug output (`showMem`) that printed session data on the time-table page.
+- Time-table uploads only accept real images (JPG, PNG, GIF, WEBP, max 5 MB), saved under a random file name.
+
+### Fixed
+- Editing a user saved the password unhashed, so that user could no longer log in. Passwords are now hashed, and leaving the field blank keeps the current one.
+- Edit forms (users, classes, routines) are now pre-filled with the current values instead of saving empty fields.
+- The position dropdown on the edit-user page printed broken HTML. It now preselects the user's position.
+- Time-table upload never sent the file (the form had no `enctype`). Upload now works.
+- Deleting a user, class or routine now also removes its links. 13 leftover links from earlier deletes were cleaned out of the database.
+- The `client` demo account had an empty password and could not log in. It now uses `password`.
+- New users must have a username and password, and usernames must be unique.
+- Admins cannot delete their own account while logged in.
+- The page no longer crashes if the database is unreachable; it shows a clear message instead.
+- Removed the leftover debug `echo` when linking users to classes or routines.
+- Logging in no longer resubmits the form when the dashboard is refreshed.
+- Action pages now use real HTTP redirects instead of JavaScript `onload` redirects.
+- The routine delete redirected to `admin_editroutine.php` (wrong case), which breaks on Linux servers.
+
+### Changed
+- Database lookups use one query per item (`JOIN`/`WHERE id`) instead of loading whole tables.
+- `database/gym.sql` updated with the cleaned data.
+
 ## [1.0.0] - 2026-12-13
 
 This is the first version in Git.

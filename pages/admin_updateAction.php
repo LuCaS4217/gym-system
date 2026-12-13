@@ -2,45 +2,24 @@
     session_start();
     include_once('../functions/functions.php');
     $dbConnect = dbLink();
-    if($dbConnect){
-        echo '<!-- Connection established -->';
+
+    // Only logged-in users with the right position can do this
+    requireRole('admin');
+    // Only accept form submissions (POST) that carry a valid CSRF token
+    requirePost();
+
+    $id       = (int)($_POST['id'] ?? 0);
+    $username = trim($_POST['username'] ?? '');
+    $password = $_POST['password'] ?? '';   // blank = keep the current password
+    $position = $_POST['position'] ?? '';
+
+    if ($id <= 0 || $username === '' || !in_array($position, $validPositions, true)) {
+        exit('Please fill in username and position. <a href="admin_editUser.php">Back</a>');
     }
-
-   //FUNCTION TO HOLD THE LOGIN (SHOULD GO IN ALL PAGES)
-    if($_SESSION['authenticate'] == 'yes'){
-        $validate = true;
-    } else{
-        $validate = validateUser($dbConnect, $username, $pwd, $position);
+    $check = $dbConnect->prepare("SELECT COUNT(*) FROM users WHERE username = :un AND id <> :id");
+    $check->execute([':un' => $username, ':id' => $id]);
+    if ($check->fetchColumn() > 0) {
+        exit('That username is already taken. <a href="admin_updateUser.php?id=' . $id . '">Back</a>');
     }
-
-    // login status
-    /* if ($validate) {
-            echo '<p style="color:green;">Susccesfull login</p>'; 
-        } else {
-            echo '<p style="color:red;">Login failed</p>';  
-    }  */
-
-    //showMem();
-
-    //MEMORY
-    $id= $_POST['id'];
-    $username = $_POST['username'];
-    $password = $_POST['password'];
-    $position = $_POST['position']; 
     updateUsers($dbConnect, $id, $username, $password, $position);
-?>
-<!DOCTYPE html>
-<html lang="en">
-<head>
-    <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>action</title>
-</head>
-<body onload="bounce()">
-    <script>
-            function bounce(){
-                window.location.href="admin_editUser.php";
-            }
-    </script>
-</body>
-</html>
+    redirect('admin_editUser.php');

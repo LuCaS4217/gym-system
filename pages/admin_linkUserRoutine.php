@@ -2,23 +2,11 @@
     session_start();
     include_once('../functions/functions.php');
     $dbConnect = dbLink();
-    if($dbConnect){
-        echo '<!-- Connection established -->';
-    }
 
-   //FUNCTION TO HOLD THE LOGIN (SHOULD GO IN ALL PAGES)
-    if($_SESSION['authenticate'] == 'yes'){
-        $validate = true;
-    } else{
-        $validate = validateUser($dbConnect, $username, $pwd, $position);
-    }
+    // Only logged-in users with the right position can open this page
+    requireRole('admin', 'staff');
+    $validate = true;
 
-    // login status
-   /*  if ($validate) {
-            echo '<p style="color:green;">Susccesfull login</p>'; 
-        } else {
-            echo '<p style="color:red;">Login failed</p>';  
-        }  */
 
      
         
@@ -69,6 +57,7 @@
         </div>
                             
             <form class="dashlist" action="admin_linkUserRoutineAction.php" method="POST">
+                    <?php echo csrfField(); ?>
                     <p class="p-home">LINK</p><br>                     
                     <?php 
                         echo '<h4 class="subh">Users</h4><br> ';

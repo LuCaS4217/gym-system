@@ -2,23 +2,11 @@
     session_start();
     include_once('../functions/functions.php');
     $dbConnect = dbLink();
-    if($dbConnect){
-        echo '<!-- Connection established -->';
-    }
 
-   //FUNCTION TO HOLD THE LOGIN (SHOULD GO IN ALL PAGES)
-    if($_SESSION['authenticate'] == 'yes'){
-        $validate = true;
-    } else{
-        $validate = validateUser($dbConnect, $username, $pwd, $position);
-    }
+    // Only logged-in users with the right position can open this page
+    requireRole('admin');
+    $validate = true;
 
-    // login status
-    /* if ($validate) {
-            echo '<p style="color:green;">Susccesfull login</p>'; 
-        } else {
-            echo '<p style="color:red;">Login failed</p>';  
-        } */ 
 ?>
 <!DOCTYPE html>
 <html lang="en">
@@ -56,9 +44,10 @@
                 ADD Time-table
             </h1>
         </div>
-        <form class="login_form" action="admin_addTimeTableAction.php" method="POST">
+        <form class="login_form" action="admin_addTimeTableAction.php" method="POST" enctype="multipart/form-data">
+                    <?php echo csrfField(); ?>
                     <p class="p-home">ADD</p><br>     
-                    <input type="file" name="image" class="ipt-form"><BR><br>                  
+                    <input type="file" name="image" class="ipt-form" accept="image/*" required><BR><br>                  
                     <input type="submit" class="send" value="ADD">
                     
         </form>

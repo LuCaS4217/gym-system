@@ -35,7 +35,7 @@ CREATE TABLE `classes` (
   `class_name` varchar(250) NOT NULL,
   `description` text NOT NULL,
   PRIMARY KEY (`id`)
-) ENGINE=InnoDB AUTO_INCREMENT=7 DEFAULT CHARSET=utf8;
+) ENGINE=InnoDB AUTO_INCREMENT=9 DEFAULT CHARSET=utf8;
 /*!40101 SET character_set_client = @saved_cs_client */;
 
 --
@@ -113,7 +113,7 @@ CREATE TABLE `time_table` (
   `id` int(11) NOT NULL AUTO_INCREMENT,
   `image` text NOT NULL,
   PRIMARY KEY (`id`)
-) ENGINE=InnoDB AUTO_INCREMENT=8 DEFAULT CHARSET=utf8;
+) ENGINE=InnoDB AUTO_INCREMENT=10 DEFAULT CHARSET=utf8;
 /*!40101 SET character_set_client = @saved_cs_client */;
 
 --
@@ -138,7 +138,7 @@ CREATE TABLE `user_class` (
   `userid` int(11) NOT NULL,
   `classid` int(11) NOT NULL,
   PRIMARY KEY (`id`)
-) ENGINE=InnoDB AUTO_INCREMENT=17 DEFAULT CHARSET=utf8;
+) ENGINE=InnoDB AUTO_INCREMENT=21 DEFAULT CHARSET=utf8;
 /*!40101 SET character_set_client = @saved_cs_client */;
 
 --
@@ -147,7 +147,7 @@ CREATE TABLE `user_class` (
 
 LOCK TABLES `user_class` WRITE;
 /*!40000 ALTER TABLE `user_class` DISABLE KEYS */;
-INSERT INTO `user_class` VALUES (1,5,2),(3,3,1),(4,6,1),(5,3,2),(6,3,3),(7,2,3),(8,4,2),(10,5,1),(11,5,3),(12,3,5),(13,8,2),(15,12,5),(16,14,1);
+INSERT INTO `user_class` VALUES (16,14,1);
 /*!40000 ALTER TABLE `user_class` ENABLE KEYS */;
 UNLOCK TABLES;
 
@@ -172,7 +172,7 @@ CREATE TABLE `user_routine` (
 
 LOCK TABLES `user_routine` WRITE;
 /*!40000 ALTER TABLE `user_routine` DISABLE KEYS */;
-INSERT INTO `user_routine` VALUES (5,4,1),(9,15,1),(10,14,1),(11,15,2),(12,14,1),(13,14,1),(14,15,10);
+INSERT INTO `user_routine` VALUES (9,15,1),(10,14,1),(11,15,2),(12,14,1),(13,14,1),(14,15,10);
 /*!40000 ALTER TABLE `user_routine` ENABLE KEYS */;
 UNLOCK TABLES;
 
@@ -189,7 +189,7 @@ CREATE TABLE `users` (
   `password` varchar(255) NOT NULL,
   `position` varchar(255) NOT NULL,
   PRIMARY KEY (`id`)
-) ENGINE=InnoDB AUTO_INCREMENT=16 DEFAULT CHARSET=utf8mb4;
+) ENGINE=InnoDB AUTO_INCREMENT=18 DEFAULT CHARSET=utf8mb4;
 /*!40101 SET character_set_client = @saved_cs_client */;
 
 --
@@ -198,7 +198,7 @@ CREATE TABLE `users` (
 
 LOCK TABLES `users` WRITE;
 /*!40000 ALTER TABLE `users` DISABLE KEYS */;
-INSERT INTO `users` VALUES (13,'admin2','$2y$10$LIXkzAgUWviE2rnDdsfZNOJqzud9JleFJak9XH.5vYOi8xWMCHlX.','admin'),(14,'trainer1','$2y$10$if66IhUmjwUxHCAbWWQ7bu6utPq4U4tl0XTCjl5uayWEYJM0jiB/y','staff'),(15,'client','$2y$10$2v87pGKj7NBaYVGNHjqF9uuLpDDIj7gVWg51lczY9UAowAKqQIdCK','client');
+INSERT INTO `users` VALUES (13,'admin2','$2y$10$LIXkzAgUWviE2rnDdsfZNOJqzud9JleFJak9XH.5vYOi8xWMCHlX.','admin'),(14,'trainer1','$2y$10$if66IhUmjwUxHCAbWWQ7bu6utPq4U4tl0XTCjl5uayWEYJM0jiB/y','staff'),(15,'client','$2y$10$dTtraDMphFWl9tSOtfirZuru1u1nA.2QTjLMVgryjtb.AP0M0gnVG','client');
 /*!40000 ALTER TABLE `users` ENABLE KEYS */;
 UNLOCK TABLES;
 /*!40103 SET TIME_ZONE=@OLD_TIME_ZONE */;

@@ -1,19 +1,17 @@
 <?php
     session_start();
     include_once('../functions/functions.php');
-    
-    /* if($dbConnect) echo '<h1 style="color: red;">connected</h1><br>'; */
-   
-    //showMem();
 
-    // this is the control programing responsable logout!!!
-    if($_GET['logout'] == 'logout'){
-        session_unset();
+    // Log out: clear the session data, remove the session cookie and end the session
+    if (($_GET['logout'] ?? '') === 'logout') {
+        $_SESSION = [];
+        if (ini_get('session.use_cookies')) {
+            $params = session_get_cookie_params();
+            setcookie(session_name(), '', time() - 42000, $params['path'], $params['domain'], $params['secure'], $params['httponly']);
+        }
         session_destroy();
-
-        //session_unset - tell to browser remove the actual session
-        //session_destroy - inform to browser to clean the cache of section.
     }
+    $validate = false;
 ?>
 
 <!DOCTYPE html>

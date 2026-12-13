@@ -1,68 +1,31 @@
 <?php
 session_start();
 include_once('../functions/functions.php');
-
-//showMem();
-
 $dbConnect = dbLink();
-if ($dbConnect){
-  // echo "connection established.";
-};
 
-//POST_MEMORY
-$username = $_POST['username'];   
-$pwd = $_POST['pwd'];  
-$position = $_POST['position'];  
-
-
-//validate username and password!!
-if($_SESSION['authenticate'] != 'yes'){
-    if($_SESSION['username'] != NULL){
-        $username = $SESSION['username'];
-        $pwd = $SESSION['pwd'];
-
-        // Find user position
-        switch ($_SESSION['position']) {
-            case 'admin':
-                $position = 'admin';
-                break;
-            case 'staff':
-                $position = 'staff';
-                break;
-            case 'client':
-                $position = 'client';
-                break;
-        }
-      
-    } else {
-        $username = $_POST['username'];
-        $pwd = $_POST['pwd'];       
-        $position = $_POST['position'];
+// Login form posts here. Check the details, then reload the page with a normal GET
+// (so refreshing the dashboard does not resubmit the password).
+$loginFailed = false;
+if ($_SERVER['REQUEST_METHOD'] === 'POST' && !isLoggedIn()) {
+    $ok = validateUser(
+        $dbConnect,
+        trim($_POST['username'] ?? ''),
+        $_POST['pwd'] ?? '',
+        $_POST['position'] ?? ''
+    );
+    if ($ok) {
+        redirect('dashboard.php');
     }
-
-    $validate = validateUser($dbConnect, $username, $pwd, $position);
-
+    $loginFailed = true;
 }
 
-//FUNCTION TO HOLD THE LOGIN (SHOULD GO IN ALL PAGES)
-if($_SESSION['authenticate'] == 'yes'){
-    $validate = true;
-} else{
-    $validate = validateUser($dbConnect, $username, $pwd, $position);
+$validate = isLoggedIn();
+if (!$validate && !$loginFailed) {
+    redirect('login.php');
 }
 
-// login status
-/* if ($validate) {
-        echo '<p style="color:green;">Susccesfull login</p>'; 
-    } else {
-        echo '<p style="color:red;">Login failed</p>';  
-    }  */
-
- // memory
-$username = $_SESSION['username'];
-$userid = $_SESSION['userid'];
-
-
+$username = $_SESSION['username'] ?? '';
+$userid   = $_SESSION['userid'] ?? 0;
 ?>
 <!DOCTYPE html>
 <html lang="en">
@@ -104,13 +67,13 @@ $userid = $_SESSION['userid'];
 
         <!-- users navigation -->
         <?php
-            if($_SESSION['authenticate'] == 'yes'){
+            if($validate){
                 switch($_SESSION['position']){
 
                     /* Here show whatever you want to the ADMIN*/
                     case 'admin':
                         echo '
-                            <h3 class="hdash"> Welcome ' .$username.'!</h3>
+                            <h3 class="hdash"> Welcome ' . e($username) . '!</h3>
                             <div class="equip_box">
                                 <div class="dashlist">
                                     
@@ -160,7 +123,7 @@ $userid = $_SESSION['userid'];
                     /* Here show whatever you want to the STAFF*/
                     case 'staff':
                         echo '
-                            <h3 class="hdash"> Welcome ' .$username.'!</h3>
+                            <h3 class="hdash"> Welcome ' . e($username) . '!</h3>
                             <div class="equip_box">
                                                                 
                                  <div class="dashlist_two">                        
@@ -175,7 +138,7 @@ $userid = $_SESSION['userid'];
                                     <a href="admin_linkUserClass.php" class="dash-btn">DELETE</a><br><br>
                                 </div>
                                 <div class="dashlist_two">                        
-                                    <h4 class="subh">'.$username.' Classes</h4><br>';
+                                    <h4 class="subh">' . e($username) . ' Classes</h4><br>';
                                             displayLinkedUserClasses($dbConnect, $userid);
                                     
                             echo ' </div>
@@ -194,18 +157,18 @@ $userid = $_SESSION['userid'];
                     //* Here show whatever you want to the CLIENT*/
                     case 'client':
                         echo '
-                            <h3 class="hdash"> Welcome ' .$username.'!</h3>
+                            <h3 class="hdash"> Welcome ' . e($username) . '!</h3>
                             <div class="equip_box">
                                                                 
                                 
                                 <div class="dashlist_two">                        
-                                    <h4 class="subh">'.$username.' Classes</h4><br>';
+                                    <h4 class="subh">' . e($username) . ' Classes</h4><br>';
                                     
                                         displayLinkedUserClasses($dbConnect, $userid);
                                     
                         echo ' </div>
                                 <div class="dashlist">                        
-                                        <h4 class="subh">'.$username.' Routines</h4><br>';
+                                        <h4 class="subh">' . e($username) . ' Routines</h4><br>';
                                         
                                             displayLinkedUserRoutine($dbConnect, $userid);
                                         
