@@ -7,6 +7,23 @@ Versions follow `MAJOR.MINOR.PATCH`. Each release has a matching Git tag.
 
 - Nothing yet.
 
+## [1.2.0] - 2026-12-13
+
+Mobile-friendly release: the site now works on phones, tablets and desktops (tested from 320px to 1920px wide).
+
+### Changed
+- Rewrote `css/style.css` mobile-first with the same colours, fonts and look. Fixed screen-percentage sizes were replaced with fluid widths, maximum widths and `clamp()` text sizes.
+- Navigation wraps into tappable buttons on small screens instead of one long column.
+- Admin tables (users, classes, routines) turn into labelled cards on phones.
+- Dashboard and equipment cards use a grid: 1 column on phones, 2 on tablets, 3 on desktop. On desktop the link pages show their panels side by side.
+- Forms use the full width on phones, with 16px text so iPhones don't zoom in, and larger tap targets.
+
+### Fixed
+- Content was silently cut off on small screens (`overflow-x: hidden` on every element): headings like "Dashboard", the login button and the home text were clipped.
+- Input text was pushed out of view by a 12rem left padding.
+- DELETE buttons showed a box around them (they picked up the global form style).
+- The edit-user password hint no longer gets cut off.
+
 ## [1.1.0] - 2026-12-13
 
 Security and bug-fix release after a full code review.

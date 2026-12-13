@@ -58,7 +58,7 @@
                     <p class="p-home">Update</p><br>
                     <input type="hidden" name="id" class="ipt-form" value="<?php echo $id; ?>"><BR>     
                     <input type="text" name="username" class="ipt-form" value="<?php echo e($username); ?>" required><BR>
-                    <input type="password" name="password" class="ipt-form" placeholder="New password (leave blank to keep current)" autocomplete="new-password"><BR><br>
+                    <input type="password" name="password" class="ipt-form" placeholder="New password (optional)" title="Leave blank to keep the current password" autocomplete="new-password"><BR><br>
                     <select name="position">
                         <option value="admin" <?php echo $position === 'admin' ? 'selected' : ''; ?>>admin</option>
                         <option value="client" <?php echo $position === 'client' ? 'selected' : ''; ?>>client</option>

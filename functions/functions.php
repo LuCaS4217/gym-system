@@ -142,8 +142,8 @@ function showUsersInfo($dbConnect){
             </thead>
             <tbody>
                 <tr>
-                    <td>' . e($row['username']) . '</td>
-                    <td>' . e($row['position']) . '</td>
+                    <td data-label="Username">' . e($row['username']) . '</td>
+                    <td data-label="Position">' . e($row['position']) . '</td>
                     <td>
                         <a href="admin_updateUser.php?id=' . (int)$row['id'] . '">UPDATE</a>
                         ' . deleteButton('admin_delUser.php', $row['id']) . '
@@ -220,8 +220,8 @@ function showClassInfo($dbConnect){
             </thead>
             <tbody>
                 <tr>
-                    <td>' . e($row['class_name']) . '</td>
-                    <td>' . e($row['description']) . '</td>
+                    <td data-label="Class name">' . e($row['class_name']) . '</td>
+                    <td data-label="Description">' . e($row['description']) . '</td>
                     <td>
                         <a href="admin_updateClass.php?id=' . (int)$row['id'] . '">UPDATE</a>
                         ' . deleteButton('admin_delClass.php', $row['id']) . '
@@ -271,10 +271,10 @@ function showRoutineInfo($dbConnect){
             </thead>
             <tbody>
                 <tr>
-                    <td>' . e($row['exercises']) . '</td>
-                    <td>' . e($row['equipament']) . '</td>
-                    <td>' . e($row['sets']) . '</td>
-                    <td>' . e($row['reps']) . '</td>
+                    <td data-label="Exercises">' . e($row['exercises']) . '</td>
+                    <td data-label="Equipment">' . e($row['equipament']) . '</td>
+                    <td data-label="Sets">' . e($row['sets']) . '</td>
+                    <td data-label="Reps">' . e($row['reps']) . '</td>
                     <td>
                         <a href="admin_updateRoutine.php?id=' . (int)$row['id'] . '">UPDATE</a>
                         ' . deleteButton('admin_delRoutine.php', $row['id']) . '
