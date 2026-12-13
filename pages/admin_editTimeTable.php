@@ -8,48 +8,15 @@
     $validate = true;
 
 ?>
-<!DOCTYPE html>
-<html lang="en">
-<head>
-    <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Admin Edit Time-Table</title>
-    <link rel="stylesheet" href="../css/style.css">
-</head>
-<body>
-    <header>
-        <div class="nav">
-            <div class="logo_box">
-                <a href="../index.php"><img class="logpic" src="../images/Logo2.png" alt="logo image"></a>
-            </div>
-            <div class="nav">
-                <a href="about.php" class="nav_btn">About</a>
-                <a href="equipament.php" class="nav_btn">Equipament</a>
-                <a href="time_table.php" class="nav_btn">Time-Table</a>
-                <a href="contact.php" class="nav_btn">Contact</a>
-                <?php
-                    if($validate){
-                        echo '<a href="logout.php?logout=logout" class="nav_btn">Logout</a>';
-                        echo '<a href="dashboard.php" class="nav_btn">dashboard</a>';
-                    }else{
-                        echo '<a href="login.php" class="nav_btn">Login</a>';
-                    }
-                ?>
-            </div>
+<?php pageStart('Timetable images', 'dashboard'); ?>
+<?php pageHeader('Timetable images', 'Images shown on the public timetable page.', 'Dashboard'); ?>
+<section class="section">
+    <div class="container">
+        <div class="toolbar">
+            <a class="btn btn-ghost-dark" href="dashboard.php">&larr; Dashboard</a>
+            <a class="btn btn-primary" href="admin_addTimeTable.php"><?php echo icon('plus'); ?>Add image</a>
         </div>
-    </header>
-    <main>
-        <div class="banner_box">
-            <h1 class="h1-banner">
-                Edit Time-table
-            </h1>
-        </div><br><br>
-        <?php
-            showTimeTableInfo($dbConnect);
-        ?>
-    </main>
-   <footer>
-        <img class="f_Logo" src="../images/footerlogo.png" alt="footer logo">
-    </footer>
-</body>
-</html>
+        <?php showTimeTableInfo($dbConnect); ?>
+    </div>
+</section>
+<?php pageEnd(); ?>

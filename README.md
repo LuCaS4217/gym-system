@@ -1,6 +1,6 @@
-# Gym System — Power Bull Gym
+# Gym System — Bull Power Gym
 
-A PHP + MySQL website and management system for a fictional gym, **Power Bull Gym** (Gold Coast).
+A PHP + MySQL website and management system for a fictional gym, **Bull Power Gym** (Gold Coast).
 Visitors can browse the gym's information, and logged-in users get a dashboard based on their role:
 **admin**, **staff** (trainer) or **client**.
 

@@ -12,4 +12,5 @@
     if ($id > 0) {
         delRoutine($dbConnect, $id);
     }
+    flash('Routine deleted.', 'success');
     redirect('admin_editRoutine.php');

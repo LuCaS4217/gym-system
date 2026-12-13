@@ -13,4 +13,5 @@
     if ($clientid > 0 && $classid > 0) {
         addUserClass($dbConnect, $clientid, $classid);
     }
+    flash('User linked to the class.', 'success');
     redirect('admin_linkUserClass.php');

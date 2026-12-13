@@ -29,6 +29,8 @@ function dbLink(){
 }
 $dbConnect = dbLink();
 
+require_once __DIR__ . '/layout.php';
+
 // ---------------------------------------------------------------------------
 // HELPERS
 // ---------------------------------------------------------------------------
@@ -71,11 +73,30 @@ function csrfField(){
 
 // Small POST form used for every DELETE button.
 function deleteButton($action, $id){
-    return '<form class="inline-form" action="' . e($action) . '" method="POST" onsubmit="return confirm(\'Delete this item?\');">'
+    return '<form class="inline-form" action="' . e($action) . '" method="POST" onsubmit="return confirm(\'Delete this item? This cannot be undone.\');">'
         . csrfField()
         . '<input type="hidden" name="id" value="' . (int)$id . '">'
-        . '<button type="submit" class="link-btn danger">DELETE</button>'
+        . '<button type="submit" class="btn btn-danger btn-sm">' . icon('trash') . 'Delete</button>'
         . '</form>';
+}
+
+// "Edit" button used in the admin tables
+function editButton($url, $label = 'Edit'){
+    return '<a class="btn btn-outline btn-sm" href="' . e($url) . '">' . icon('edit') . e($label) . '</a>';
+}
+
+// Friendly message when a list has nothing in it yet
+function emptyState($text){
+    return '<p class="empty-state">' . e($text) . '</p>';
+}
+
+// Number of rows in one of the app's tables (for dashboard tiles)
+function countRows($dbConnect, $table){
+    $allowed = ['users', 'classes', 'routines', 'time_table', 'user_class', 'user_routine'];
+    if (!in_array($table, $allowed, true)) {
+        return 0;
+    }
+    return (int)$dbConnect->query("SELECT COUNT(*) FROM `$table`")->fetchColumn();
 }
 
 // ---------------------------------------------------------------------------
@@ -130,29 +151,21 @@ function addUser($dbConnect, $username, $pwd, $position){
 }
 
 function showUsersInfo($dbConnect){
-    foreach ($dbConnect->query("SELECT id, username, position FROM users") as $row) {
-        echo '
-        <table class="updateTable">
-            <thead>
-                <tr>
-                    <th>Username</th>
-                    <th>Position</th>
-                    <th>Actions</th>
-                </tr>
-            </thead>
-            <tbody>
-                <tr>
-                    <td data-label="Username">' . e($row['username']) . '</td>
-                    <td data-label="Position">' . e($row['position']) . '</td>
-                    <td>
-                        <a href="admin_updateUser.php?id=' . (int)$row['id'] . '">UPDATE</a>
-                        ' . deleteButton('admin_delUser.php', $row['id']) . '
-                    </td>
-                </tr>
-            </tbody>
-        </table>
-        ';
+    $rows = $dbConnect->query("SELECT id, username, position FROM users ORDER BY position, username")->fetchAll();
+    if (!$rows) {
+        echo emptyState('No users yet.');
+        return;
     }
+    echo '<div class="table-card"><table class="data-table">
+        <thead><tr><th scope="col">Username</th><th scope="col">Position</th><th scope="col" class="actions-col">Actions</th></tr></thead><tbody>';
+    foreach ($rows as $row) {
+        echo '<tr>
+            <td data-label="Username"><strong>' . e($row['username']) . '</strong></td>
+            <td data-label="Position"><span class="badge badge-' . e($row['position']) . '">' . e($row['position']) . '</span></td>
+            <td class="actions">' . editButton('admin_updateUser.php?id=' . (int)$row['id']) . deleteButton('admin_delUser.php', $row['id']) . '</td>
+        </tr>';
+    }
+    echo '</tbody></table></div>';
 }
 
 // Return one column of one row, looked up by id.
@@ -208,29 +221,21 @@ function addClass($dbConnect, $class_name, $description){
 }
 
 function showClassInfo($dbConnect){
-    foreach ($dbConnect->query("SELECT * FROM classes") as $row) {
-        echo '
-        <table class="updateTable">
-            <thead>
-                <tr>
-                    <th>Class name</th>
-                    <th>Description</th>
-                    <th>Actions</th>
-                </tr>
-            </thead>
-            <tbody>
-                <tr>
-                    <td data-label="Class name">' . e($row['class_name']) . '</td>
-                    <td data-label="Description">' . e($row['description']) . '</td>
-                    <td>
-                        <a href="admin_updateClass.php?id=' . (int)$row['id'] . '">UPDATE</a>
-                        ' . deleteButton('admin_delClass.php', $row['id']) . '
-                    </td>
-                </tr>
-            </tbody>
-        </table>
-        ';
+    $rows = $dbConnect->query("SELECT * FROM classes ORDER BY class_name")->fetchAll();
+    if (!$rows) {
+        echo emptyState('No classes yet.');
+        return;
     }
+    echo '<div class="table-card"><table class="data-table">
+        <thead><tr><th scope="col">Class</th><th scope="col">Description</th><th scope="col" class="actions-col">Actions</th></tr></thead><tbody>';
+    foreach ($rows as $row) {
+        echo '<tr>
+            <td data-label="Class"><strong>' . e($row['class_name']) . '</strong></td>
+            <td data-label="Description" class="muted">' . e($row['description']) . '</td>
+            <td class="actions">' . editButton('admin_updateClass.php?id=' . (int)$row['id']) . deleteButton('admin_delClass.php', $row['id']) . '</td>
+        </tr>';
+    }
+    echo '</tbody></table></div>';
 }
 
 function updateClass($dbConnect, $id, $class_name, $description){
@@ -257,33 +262,23 @@ function addRoutine($dbConnect, $exercises, $equipament, $sets, $reps){
 }
 
 function showRoutineInfo($dbConnect){
-    foreach ($dbConnect->query("SELECT * FROM routines") as $row) {
-        echo '
-        <table class="updateTable">
-            <thead>
-                <tr>
-                    <th>Exercises</th>
-                    <th>Equipment</th>
-                    <th>Sets</th>
-                    <th>Reps</th>
-                    <th>Actions</th>
-                </tr>
-            </thead>
-            <tbody>
-                <tr>
-                    <td data-label="Exercises">' . e($row['exercises']) . '</td>
-                    <td data-label="Equipment">' . e($row['equipament']) . '</td>
-                    <td data-label="Sets">' . e($row['sets']) . '</td>
-                    <td data-label="Reps">' . e($row['reps']) . '</td>
-                    <td>
-                        <a href="admin_updateRoutine.php?id=' . (int)$row['id'] . '">UPDATE</a>
-                        ' . deleteButton('admin_delRoutine.php', $row['id']) . '
-                    </td>
-                </tr>
-            </tbody>
-        </table>
-        ';
+    $rows = $dbConnect->query("SELECT * FROM routines ORDER BY id")->fetchAll();
+    if (!$rows) {
+        echo emptyState('No routines yet.');
+        return;
     }
+    echo '<div class="table-card"><table class="data-table">
+        <thead><tr><th scope="col">Exercises</th><th scope="col">Equipment</th><th scope="col">Sets</th><th scope="col">Reps</th><th scope="col" class="actions-col">Actions</th></tr></thead><tbody>';
+    foreach ($rows as $row) {
+        echo '<tr>
+            <td data-label="Exercises"><strong>' . e($row['exercises']) . '</strong></td>
+            <td data-label="Equipment" class="muted">' . e($row['equipament']) . '</td>
+            <td data-label="Sets">' . e($row['sets']) . '</td>
+            <td data-label="Reps">' . e($row['reps']) . '</td>
+            <td class="actions">' . editButton('admin_updateRoutine.php?id=' . (int)$row['id']) . deleteButton('admin_delRoutine.php', $row['id']) . '</td>
+        </tr>';
+    }
+    echo '</tbody></table></div>';
 }
 
 function updateRoutine($dbConnect, $id, $exercises, $equipament, $sets, $reps){
@@ -331,20 +326,22 @@ function addTimeTable($dbConnect, $image){
 }
 
 function showTimeTableInfo($dbConnect){
-    foreach ($dbConnect->query("SELECT * FROM time_table") as $row) {
-        echo '
-        <table class="updateTable">
-            <tr>
-                <th>
-                    <img class="thumb" src="../images/' . e(basename($row['image'])) . '" alt="time-table image"><br>
-                    ' . e($row['image']) . '
-                    <a href="admin_updateTimeTable.php?id=' . (int)$row['id'] . '">UPDATE</a>
-                    ' . deleteButton('admin_delTimeTable.php', $row['id']) . '
-                </th>
-            </tr>
-        </table>
-        ';
+    $rows = $dbConnect->query("SELECT * FROM time_table ORDER BY id")->fetchAll();
+    if (!$rows) {
+        echo emptyState('No timetable images yet.');
+        return;
     }
+    echo '<div class="card-grid">';
+    foreach ($rows as $row) {
+        echo '<figure class="card media-card">
+            <img src="../images/' . e(basename($row['image'])) . '" alt="Timetable image" loading="lazy">
+            <figcaption>
+                <span class="muted">' . e($row['image']) . '</span>
+                <span class="actions">' . editButton('admin_updateTimeTable.php?id=' . (int)$row['id'], 'Replace') . deleteButton('admin_delTimeTable.php', $row['id']) . '</span>
+            </figcaption>
+        </figure>';
+    }
+    echo '</div>';
 }
 
 function updateTimeTable($dbConnect, $id, $image){
@@ -357,8 +354,8 @@ function returnTimeTableDetails($dbConnect, $id, $fieldName){
 }
 
 function displayTimeTable($dbConnect){
-    foreach ($dbConnect->query("SELECT * FROM time_table") as $row) {
-        echo '<img src="../images/' . e(basename($row['image'])) . '" alt="time-table image">';
+    foreach ($dbConnect->query("SELECT * FROM time_table ORDER BY id") as $row) {
+        echo '<img class="timetable-img" src="../images/' . e(basename($row['image'])) . '" alt="Group fitness class timetable">';
     }
 }
 
@@ -388,16 +385,16 @@ function addUserClass($dbConnect, $clientid, $classid){
 }
 
 function dropDownUser($dbConnect){
-    echo '<select name="username">';
-    foreach ($dbConnect->query("SELECT id, username FROM users") as $row) {
-        echo '<option value="' . (int)$row['id'] . '">' . e($row['username']) . '</option>';
+    echo '<select name="username" id="link-user" class="input" required>';
+    foreach ($dbConnect->query("SELECT id, username, position FROM users ORDER BY username") as $row) {
+        echo '<option value="' . (int)$row['id'] . '">' . e($row['username']) . ' (' . e($row['position']) . ')</option>';
     }
     echo '</select>';
 }
 
 function dropDownClass($dbConnect){
-    echo '<select name="class">';
-    foreach ($dbConnect->query("SELECT id, class_name FROM classes") as $row) {
+    echo '<select name="class" id="link-class" class="input" required>';
+    foreach ($dbConnect->query("SELECT id, class_name FROM classes ORDER BY class_name") as $row) {
         echo '<option value="' . (int)$row['id'] . '">' . e($row['class_name']) . '</option>';
     }
     echo '</select>';
@@ -407,11 +404,19 @@ function displayLinkUserClass($dbConnect){
     $sql = "SELECT uc.id, u.username, c.class_name
             FROM user_class uc
             JOIN users u ON u.id = uc.userid
-            JOIN classes c ON c.id = uc.classid";
-    foreach ($dbConnect->query($sql) as $row) {
-        echo '<h4 class="p-home">' . e($row['username']) . ' attends the class: ' . e($row['class_name']) . '</h4>'
-            . deleteButton('admin_delLinkUserClass.php', $row['id']);
+            JOIN classes c ON c.id = uc.classid
+            ORDER BY u.username, c.class_name";
+    $rows = $dbConnect->query($sql)->fetchAll();
+    if (!$rows) {
+        echo emptyState('Nobody is linked to a class yet.');
+        return;
     }
+    echo '<ul class="link-list">';
+    foreach ($rows as $row) {
+        echo '<li><span><strong>' . e($row['username']) . '</strong> ' . icon('arrow', 'icon icon-muted') . ' ' . e($row['class_name']) . '</span>'
+            . deleteButton('admin_delLinkUserClass.php', $row['id']) . '</li>';
+    }
+    echo '</ul>';
 }
 
 function delLinkUserClass($dbConnect, $id){
@@ -426,8 +431,8 @@ function displayRoutines($dbConnect){
 }
 
 function dropDownRoutine($dbConnect){
-    echo '<select name="routine">';
-    foreach ($dbConnect->query("SELECT id, exercises FROM routines") as $row) {
+    echo '<select name="routine" id="link-routine" class="input" required>';
+    foreach ($dbConnect->query("SELECT id, exercises FROM routines ORDER BY exercises") as $row) {
         echo '<option value="' . (int)$row['id'] . '">' . e($row['exercises']) . '</option>';
     }
     echo '</select>';
@@ -439,15 +444,23 @@ function addUserRoutine($dbConnect, $clientid, $routineid){
 }
 
 function displayLinkUserRoutine($dbConnect){
-    $sql = "SELECT ur.id, u.username, r.exercises, r.equipament, r.sets, r.reps
+    $sql = "SELECT ur.id, u.username, r.exercises, r.sets, r.reps
             FROM user_routine ur
             JOIN users u ON u.id = ur.userid
-            JOIN routines r ON r.id = ur.routineid";
-    foreach ($dbConnect->query($sql) as $row) {
-        echo '<h4 class="p-home">' . e($row['username']) . ' workout routine: ' . e($row['exercises']) . ' - '
-            . e($row['equipament']) . ' - ' . e($row['sets']) . ' - ' . e($row['reps']) . '</h4>'
-            . deleteButton('admin_delLinkUserRoutine.php', $row['id']);
+            JOIN routines r ON r.id = ur.routineid
+            ORDER BY u.username, r.exercises";
+    $rows = $dbConnect->query($sql)->fetchAll();
+    if (!$rows) {
+        echo emptyState('Nobody is linked to a routine yet.');
+        return;
     }
+    echo '<ul class="link-list">';
+    foreach ($rows as $row) {
+        echo '<li><span><strong>' . e($row['username']) . '</strong> ' . icon('arrow', 'icon icon-muted') . ' ' . e($row['exercises'])
+            . ' <span class="muted">(' . e($row['sets']) . ' sets &times; ' . e($row['reps']) . ')</span></span>'
+            . deleteButton('admin_delLinkUserRoutine.php', $row['id']) . '</li>';
+    }
+    echo '</ul>';
 }
 
 function delLinkUserRoutine($dbConnect, $id){
@@ -459,18 +472,34 @@ function delLinkUserRoutine($dbConnect, $id){
 // ---------------------------------------------------------------------------
 
 function displayLinkedUserClasses($dbConnect, $userid){
-    $query = $dbConnect->prepare("SELECT c.class_name FROM user_class uc JOIN classes c ON c.id = uc.classid WHERE uc.userid = :userid");
+    $query = $dbConnect->prepare("SELECT c.class_name, c.description FROM user_class uc JOIN classes c ON c.id = uc.classid WHERE uc.userid = :userid ORDER BY c.class_name");
     $query->execute([':userid' => $userid]);
-    foreach ($query as $row) {
-        echo '<h4 class="p-home">' . e($row['class_name']) . '</h4>';
+    $rows = $query->fetchAll();
+    if (!$rows) {
+        echo emptyState('No classes yet. Ask a trainer to book you in.');
+        return;
     }
+    echo '<ul class="item-list">';
+    foreach ($rows as $row) {
+        echo '<li><strong>' . e($row['class_name']) . '</strong>'
+            . ($row['description'] !== '' ? '<span class="muted">' . e($row['description']) . '</span>' : '') . '</li>';
+    }
+    echo '</ul>';
 }
 
 function displayLinkedUserRoutine($dbConnect, $userid){
-    $query = $dbConnect->prepare("SELECT r.exercises, r.equipament, r.sets, r.reps FROM user_routine ur JOIN routines r ON r.id = ur.routineid WHERE ur.userid = :userid");
+    $query = $dbConnect->prepare("SELECT r.exercises, r.equipament, r.sets, r.reps FROM user_routine ur JOIN routines r ON r.id = ur.routineid WHERE ur.userid = :userid ORDER BY r.id");
     $query->execute([':userid' => $userid]);
-    foreach ($query as $row) {
-        echo '<h4 class="p-home"> * ' . e($row['exercises']) . '<br>  ' . e($row['equipament']) . '<br> '
-            . e($row['sets']) . '<br> ' . e($row['reps']) . '</h4>';
+    $rows = $query->fetchAll();
+    if (!$rows) {
+        echo emptyState('No routines yet. Ask a trainer to set one up for you.');
+        return;
     }
+    echo '<ul class="item-list">';
+    foreach ($rows as $row) {
+        echo '<li><strong>' . e($row['exercises']) . '</strong>'
+            . '<span class="muted">' . e($row['equipament']) . '</span>'
+            . '<span class="pill">' . e($row['sets']) . ' sets &times; ' . e($row['reps']) . ' reps</span></li>';
+    }
+    echo '</ul>';
 }

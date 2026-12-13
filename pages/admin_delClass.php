@@ -12,4 +12,5 @@
     if ($id > 0) {
         delClass($dbConnect, $id);
     }
+    flash('Class deleted.', 'success');
     redirect('admin_editClass.php');

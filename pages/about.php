@@ -6,69 +6,30 @@
     $validate = isLoggedIn();
 
 ?>
-<!DOCTYPE html>
-<html lang="en">
-
-<head>
-    <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>About</title>
-    <link rel="stylesheet" href="../css/style.css">
-</head>
-
-<body>
-    <header>
-        <div class="nav">
-            <div class="logo_box">
-                <a href="../index.php"><img class="logpic" src="../images/Logo2.png" alt="logo image"></a>
-            </div>
-            <div class="nav">
-                <a href="about.php" class="nav_btn">About</a>
-                <a href="equipament.php" class="nav_btn">Equipament</a>
-                <a href="time_table.php" class="nav_btn">Time-Table</a>
-                <a href="contact.php" class="nav_btn">Contact</a>
-                <?php
-                    if($validate){
-                        echo '<a href="logout.php?logout=logout" class="nav_btn">Logout</a>';
-                        echo '<a href="dashboard.php" class="nav_btn">dashboard</a>';
-                    }else{
-                        echo '<a href="login.php" class="nav_btn">Login</a>';
-                    }
-                ?>
-            </div>
+<?php pageStart('About', 'about'); ?>
+<?php pageHeader('About us', 'Results you expect, at a price you can afford.', 'Bull Power Gym'); ?>
+<section class="section">
+    <div class="container split">
+        <div class="split-text prose">
+            <h2 class="section-title">Welcome to Bull Power</h2>
+            <p>Bull Power makes you feel welcome and gives you the results you expect at an affordable price. We have plenty of room and a great atmosphere. Unlike other Gold Coast gyms, we won't make you feel self-conscious or out of place. Our friendly staff, personal trainers and members are what make us one of the best health clubs around.</p>
+            <p>We specialise in weight loss, body shaping, body building and general fitness. Enjoy our fully equipped gym in air-conditioned comfort and beautiful natural light, with state-of-the-art equipment and plenty of group fitness classes to choose from.</p>
         </div>
-    </header>
-    <main>
-        <div class="banner_box">
-            <h1 class="h1-banner">
-                About
-            </h1>
+        <img class="split-img" src="../images/about_section.jpg" alt="A woman training on a machine at Bull Power Gym" width="500" height="333">
+    </div>
+</section>
+<section class="section section-alt">
+    <div class="container">
+        <div class="section-head">
+            <p class="eyebrow">Equipment</p>
+            <h2 class="section-title">Something for every fitness level</h2>
+            <p class="lead-dark">We provide the latest strength and functional fitness machines, with a broad selection of easy-to-use equipment.</p>
         </div>
-        <div class="abt_box">
-            <div class="p-abt">
-                Bull Power makes you feel welcome & gives you the results you expect at an affordable price!
-                Bull Power has plenty of room and a great atmosphere. Unlike other Gold Coast Gym’s, we wont make
-                you feel self conscious or out of place. Our friendly staff, personal trainers and members are what help
-                make us one of the best Health Club.
-
-                Bull Power specialises in weight loss, body shaping, body building and general fitness. Enjoy our
-                fully equipped gym in air conditioned comfort, beautiful natural light, equipped with state-of-the-art
-                equipment and plenty of Group Fitness classes to choose from
-            </div>
-            <!-- <img class="abt-img" src="../images/about_section.jpg" alt="woman trainning"> -->
-            <div class="p-abt">
-                We provide the latest strength and functional fitness machines. With a broad selection of easy to use
-                equipment, our cardio zone is awesome; with Soft Deck Treadmills, Cross Trainers, Steppers, Rowers,
-                Seated & Upright Bikes. As you can see, at Bull Power Health Club, we cater for all lifestyles and fitness
-                levels.
-            </div>
-            <img class="abt-img" src="../images/about_section.jpg" alt="woman trainning">
+        <div class="card-grid card-grid-3">
+            <div class="card feature-card"><?php echo icon('dumbbell'); ?><h3>Strength</h3><p>The latest strength and functional fitness machines, plus free weights.</p></div>
+            <div class="card feature-card"><?php echo icon('heart'); ?><h3>Cardio zone</h3><p>Soft-deck treadmills, cross trainers, steppers, rowers, and seated and upright bikes.</p></div>
+            <div class="card feature-card"><?php echo icon('users'); ?><h3>All lifestyles</h3><p>Whatever your goal and experience, we cater for every lifestyle and fitness level.</p></div>
         </div>
-        
-    </main>
-    <footer>
-        <img class="f_Logo" src="../images/footerlogo.png" alt="footer logo">
-    </footer>
-</body>
-
-</html>
+    </div>
+</section>
+<?php pageEnd(); ?>

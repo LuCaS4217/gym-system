@@ -10,7 +10,9 @@
 
     $image = saveUploadedImage($_FILES['image'] ?? null);
     if ($image === null) {
-        exit('Please choose a JPG, PNG, GIF or WEBP image (max 5 MB). <a href="admin_addTimeTable.php">Back</a>');
+        flash('Please choose a JPG, PNG, GIF or WEBP image (max 5 MB).');
+        redirect('admin_addTimeTable.php');
     }
     addTimeTable($dbConnect, $image);
+    flash('Timetable image added.', 'success');
     redirect('time_table.php');

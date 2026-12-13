@@ -14,12 +14,15 @@
     $position = $_POST['position'] ?? '';
 
     if ($id <= 0 || $username === '' || !in_array($position, $validPositions, true)) {
-        exit('Please fill in username and position. <a href="admin_editUser.php">Back</a>');
+        flash('Please fill in username and position.');
+        redirect('admin_editUser.php');
     }
     $check = $dbConnect->prepare("SELECT COUNT(*) FROM users WHERE username = :un AND id <> :id");
     $check->execute([':un' => $username, ':id' => $id]);
     if ($check->fetchColumn() > 0) {
-        exit('That username is already taken. <a href="admin_updateUser.php?id=' . $id . '">Back</a>');
+        flash('That username is already taken.');
+        redirect('admin_updateUser.php?id=' . $id);
     }
     updateUsers($dbConnect, $id, $username, $password, $position);
+    flash('User updated.', 'success');
     redirect('admin_editUser.php');

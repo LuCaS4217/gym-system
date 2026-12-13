@@ -3,9 +3,8 @@ session_start();
 include_once('../functions/functions.php');
 $dbConnect = dbLink();
 
-// Login form posts here. Check the details, then reload the page with a normal GET
+// The login form posts here. Check the details, then reload with a normal GET
 // (so refreshing the dashboard does not resubmit the password).
-$loginFailed = false;
 if ($_SERVER['REQUEST_METHOD'] === 'POST' && !isLoggedIn()) {
     $ok = validateUser(
         $dbConnect,
@@ -16,182 +15,90 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && !isLoggedIn()) {
     if ($ok) {
         redirect('dashboard.php');
     }
-    $loginFailed = true;
+    flash('Incorrect username, password or position. Please try again.');
+    redirect('login.php');
 }
 
-$validate = isLoggedIn();
-if (!$validate && !$loginFailed) {
+if (!isLoggedIn()) {
     redirect('login.php');
 }
 
 $username = $_SESSION['username'] ?? '';
 $userid   = $_SESSION['userid'] ?? 0;
+$position = $_SESSION['position'] ?? '';
+
+// One dashboard tile: icon, title, count and buttons
+function tile($icon, $title, $count, $countLabel, $actions){
+    $buttons = '';
+    foreach ($actions as [$label, $url, $style, $btnIcon]) {
+        $buttons .= '<a class="btn ' . $style . ' btn-sm" href="' . e($url) . '">' . ($btnIcon ? icon($btnIcon) : '') . e($label) . '</a>';
+    }
+    return '<div class="card tile">
+        <div class="tile-head"><span class="tile-icon">' . icon($icon) . '</span><h3>' . e($title) . '</h3></div>
+        <p class="tile-count"><strong>' . (int)$count . '</strong> ' . e($countLabel) . '</p>
+        <div class="tile-actions">' . $buttons . '</div>
+    </div>';
+}
+
+$roleLabel = ['admin' => 'Admin', 'staff' => 'Staff / trainer', 'client' => 'Member'][$position] ?? $position;
 ?>
-<!DOCTYPE html>
-<html lang="en">
-<head>
-    <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Dashboard</title>
-    <link rel="stylesheet" href="../css/style.css">
-</head>
-<body>
-    <header>
-        <div class="nav">
-            <div class="logo_box">
-                <a href="../index.php"><img class="logpic" src="../images/Logo2.png" alt="logo image"></a>
-                
-            </div>
-            <div class="nav">
-                <a href="about.php" class="nav_btn">About</a>
-                <a href="equipament.php" class="nav_btn">Equipament</a>
-                <a href="time_table.php" class="nav_btn">Time-Table</a>
-                <a href="contact.php" class="nav_btn">Contact</a>
-                <?php
-                    if($validate){
-                        echo '<a href="logout.php?logout=logout" class="nav_btn">Logout</a>';
-                        echo '<a href="dashboard.php" class="nav_btn">dashboard</a>';
-                    }else{
-                        echo '<a href="login.php" class="nav_btn">Login</a>';
-                    }
-                ?>
-            </div>
-        </div>
-    </header>
-   <main>
-        <div class="banner_box">
-            <h1 class="h1-banner">
-                Dashboard
-            </h1>
+<?php pageStart('Dashboard', 'dashboard'); ?>
+<?php pageHeader('Welcome, ' . $username . '!', 'Logged in as ' . $roleLabel . '.', 'Dashboard'); ?>
+<section class="section">
+    <div class="container">
+<?php if ($position === 'admin'): ?>
+        <div class="card-grid card-grid-3">
+            <?php
+                echo tile('users', 'Users', countRows($dbConnect, 'users'), 'accounts', [
+                    ['Manage', 'admin_editUser.php', 'btn-outline', 'edit'], ['Add', 'admin_addUser.php', 'btn-primary', 'plus']]);
+                echo tile('calendar', 'Classes', countRows($dbConnect, 'classes'), 'group classes', [
+                    ['Manage', 'admin_editClass.php', 'btn-outline', 'edit'], ['Add', 'admin_addClass.php', 'btn-primary', 'plus']]);
+                echo tile('dumbbell', 'Routines', countRows($dbConnect, 'routines'), 'workout routines', [
+                    ['Manage', 'admin_editRoutine.php', 'btn-outline', 'edit'], ['Add', 'admin_addRoutine.php', 'btn-primary', 'plus']]);
+                echo tile('image', 'Timetable', countRows($dbConnect, 'time_table'), 'timetable images', [
+                    ['Manage', 'admin_editTimeTable.php', 'btn-outline', 'edit'], ['Add', 'admin_addTimeTable.php', 'btn-primary', 'plus']]);
+                echo tile('link', 'Class bookings', countRows($dbConnect, 'user_class'), 'users linked to classes', [
+                    ['Manage links', 'admin_linkUserClass.php', 'btn-outline', 'link']]);
+                echo tile('link', 'Assigned routines', countRows($dbConnect, 'user_routine'), 'users linked to routines', [
+                    ['Manage links', 'admin_linkUserRoutine.php', 'btn-outline', 'link']]);
+            ?>
         </div>
 
-        <!-- users navigation -->
-        <?php
-            if($validate){
-                switch($_SESSION['position']){
+<?php elseif ($position === 'staff'): ?>
+        <div class="card-grid card-grid-3">
+            <?php
+                echo tile('dumbbell', 'Routines', countRows($dbConnect, 'routines'), 'workout routines', [
+                    ['Manage', 'admin_editRoutine.php', 'btn-outline', 'edit'], ['Add', 'admin_addRoutine.php', 'btn-primary', 'plus']]);
+                echo tile('link', 'Class bookings', countRows($dbConnect, 'user_class'), 'users linked to classes', [
+                    ['Manage links', 'admin_linkUserClass.php', 'btn-outline', 'link']]);
+                echo tile('link', 'Assigned routines', countRows($dbConnect, 'user_routine'), 'users linked to routines', [
+                    ['Manage links', 'admin_linkUserRoutine.php', 'btn-outline', 'link']]);
+            ?>
+        </div>
+        <div class="card-grid card-grid-2 section-gap">
+            <div class="card list-card">
+                <h2 class="form-title"><?php echo icon('calendar'); ?>My classes</h2>
+                <?php displayLinkedUserClasses($dbConnect, $userid); ?>
+            </div>
+            <div class="card list-card">
+                <h2 class="form-title"><?php echo icon('dumbbell'); ?>My routines</h2>
+                <?php displayLinkedUserRoutine($dbConnect, $userid); ?>
+            </div>
+        </div>
 
-                    /* Here show whatever you want to the ADMIN*/
-                    case 'admin':
-                        echo '
-                            <h3 class="hdash"> Welcome ' . e($username) . '!</h3>
-                            <div class="equip_box">
-                                <div class="dashlist">
-                                    
-                                    <h4 class="subh">Users</h4><br>
-                                    <a href="admin_addUser.php" class="dash-btn">ADD</a><br>
-                                    <a href="admin_editUser.php" class="dash-btn">EDIT</a><br>
-                                    <a href="admin_delUser.php" class="dash-btn">DELETE</a><br><br>
-                                    
-                                    <h4 class="subh">Classes</h4><br>
-                                    <a href="admin_addclass.php" class="dash-btn">ADD</a><br>
-                                    <a href="admin_editClass.php" class="dash-btn">EDIT</a><br>
-                                    <a href="admin_delClass.php" class="dash-btn">DELETE</a><br><br>
-
-                                </div>
-                                
-                                <div class="dashlist">
-                                    <h4 class="subh">Routine</h4><br>
-                                    <a href="admin_addRoutine.php" class="dash-btn">ADD</a><br>
-                                    <a href="admin_editRoutine.php" class="dash-btn">EDIT</a><br>
-                                    <a href="admin_delRoutine.php" class="dash-btn">DELETE</a><br><br>
-                                    
-                                    <h4 class="subh">Time-Table</h4><br>
-                                    <a href="admin_addTimeTable.php" class="dash-btn">ADD</a><br>
-                                    <a href="admin_editTimeTable.php" class="dash-btn">EDIT</a><br>
-                                    <a href="admin_editTimeTable.php" class="dash-btn">DELETE</a><br><br>
-
-                                </div>
-
-                                <div class="dashlist_two">
-                                    <h4 class="subh">Link User to Classes</h4><br>
-                                    <a href="admin_linkUserClass.php" class="dash-btn">LINK</a><br>
-                                    <a href="admin_linkUserClass.php" class="dash-btn">DELETE</a><br><br>
-                                </div>
-
-                                <div class="dashlist_two">                        
-                                    <h4 class="subh">Link User to Routine</h4><br>
-                                    <a href="admin_linkUserRoutine.php" class="dash-btn">LINK</a><br>
-                                    <a href="admin_linkUserRoutine.php" class="dash-btn">DELETE</a><br><br>
-                                </div>
-                            </div>
-
-                           
-                        
-                        ';
-                    break;
-
-                    /* Here show whatever you want to the STAFF*/
-                    case 'staff':
-                        echo '
-                            <h3 class="hdash"> Welcome ' . e($username) . '!</h3>
-                            <div class="equip_box">
-                                                                
-                                 <div class="dashlist_two">                        
-                                    <h4 class="subh">Link User to Routine</h4><br>
-                                        <a href="admin_linkUserRoutine.php" class="dash-btn">LINK</a><br>
-                                        <a href="admin_linkUserRoutine.php" class="dash-btn">DELETE</a><br><br>
-                                                                                 
-                                </div>
-                                <div class="dashlist_two">
-                                    <h4 class="subh">Link User to Classes</h4><br>
-                                    <a href="admin_linkUserClass.php" class="dash-btn">LINK</a><br>
-                                    <a href="admin_linkUserClass.php" class="dash-btn">DELETE</a><br><br>
-                                </div>
-                                <div class="dashlist_two">                        
-                                    <h4 class="subh">' . e($username) . ' Classes</h4><br>';
-                                            displayLinkedUserClasses($dbConnect, $userid);
-                                    
-                            echo ' </div>
-                                  
-                                <div class="dashlist">
-                                    <h4 class="subh">Routine</h4><br>
-                                    <a href="admin_addRoutine.php" class="dash-btn">ADD</a><br>
-                                    <a href="admin_editRoutine.php" class="dash-btn">EDIT</a><br>
-                                    <a href="admin_delRoutine.php" class="dash-btn">DELETE</a><br><br>
-                                </div>    
-                        
-                            ';
-                            
-                    break;
-
-                    //* Here show whatever you want to the CLIENT*/
-                    case 'client':
-                        echo '
-                            <h3 class="hdash"> Welcome ' . e($username) . '!</h3>
-                            <div class="equip_box">
-                                                                
-                                
-                                <div class="dashlist_two">                        
-                                    <h4 class="subh">' . e($username) . ' Classes</h4><br>';
-                                    
-                                        displayLinkedUserClasses($dbConnect, $userid);
-                                    
-                        echo ' </div>
-                                <div class="dashlist">                        
-                                        <h4 class="subh">' . e($username) . ' Routines</h4><br>';
-                                        
-                                            displayLinkedUserRoutine($dbConnect, $userid);
-                                        
-                        echo ' </div>
-                        ';    
-                    break;
-
-                    default:
-                    echo 'Anonymus access';
-                }
-            }else{
-                echo '
-                    <div class="banner_boxTwo">
-                        <h1 class="h1-banner">
-                            Incorrect Username or Password!!
-                        </h1>
-                    </div>
-                ';
-            }            
-        ?>    
-   </main>
-   <footer>
-        <img class="f_Logo" src="../images/footerlogo.png" alt="footer logo">
-    </footer> 
-</body>
-</html>
+<?php else: ?>
+        <div class="card-grid card-grid-2">
+            <div class="card list-card">
+                <h2 class="form-title"><?php echo icon('calendar'); ?>My classes</h2>
+                <?php displayLinkedUserClasses($dbConnect, $userid); ?>
+                <a class="btn btn-outline btn-sm" href="time_table.php">See the timetable</a>
+            </div>
+            <div class="card list-card">
+                <h2 class="form-title"><?php echo icon('dumbbell'); ?>My routines</h2>
+                <?php displayLinkedUserRoutine($dbConnect, $userid); ?>
+            </div>
+        </div>
+<?php endif; ?>
+    </div>
+</section>
+<?php pageEnd(); ?>

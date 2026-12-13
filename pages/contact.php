@@ -6,52 +6,36 @@
     $validate = isLoggedIn();
 
 ?>
-<!DOCTYPE html>
-<html lang="en">
-<head>
-    <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>contact</title>
-    <link rel="stylesheet" href="../css/style.css">
-</head>
-<body>
-    <header>
-        <div class="nav">
-            <div class="logo_box">
-                <a href="../index.php"><img class="logpic" src="../images/Logo2.png" alt="logo image"></a>
+<?php pageStart('Contact', 'contact'); ?>
+<?php pageHeader('Contact us', "Questions about memberships or classes? We'd love to hear from you.", 'Get in touch'); ?>
+<section class="section">
+    <div class="container split split-top">
+        <form class="form-card" action="#" method="POST">
+            <h2 class="form-title">Send us a message</h2>
+            <div class="field">
+                <label for="contact-name">Name</label>
+                <input id="contact-name" name="name" type="text" class="input" autocomplete="name" required>
             </div>
-            <div class="nav">
-                <a href="about.php" class="nav_btn">About</a>
-                <a href="equipament.php" class="nav_btn">Equipament</a>
-                <a href="time_table.php" class="nav_btn">Time-Table</a>
-                <a href="contact.php" class="nav_btn">Contact</a>
-                <?php
-                    if($validate){
-                        echo '<a href="logout.php?logout=logout" class="nav_btn">Logout</a>';
-                        echo '<a href="dashboard.php" class="nav_btn">dashboard</a>';
-                    }else{
-                        echo '<a href="login.php" class="nav_btn">Login</a>';
-                    }
-                ?>
+            <div class="field">
+                <label for="contact-email">Email</label>
+                <input id="contact-email" name="email" type="email" class="input" autocomplete="email" required>
             </div>
-        </div>
-    </header>
-    <main>
-        <div class="banner_box">
-            <h1 class="h1-banner">
-                Contact US!
-            </h1>
-        </div>
-        <form action="#">
-            <h1 class="h1-home">Get in Touch</h1><br>
-            <input type="text" class="ipt-form" placeholder="NAME"><BR>
-            <input type="text" class="ipt-form" placeholder="EMAIL"><BR>
-            <textarea type="text" class="ipt-form" placeholder="MESSAGE"></textarea><BR>
-            <BUtton type="submit" class="send">SEND</BUtton>
+            <div class="field">
+                <label for="contact-message">Message</label>
+                <textarea id="contact-message" name="message" class="input" rows="5" required></textarea>
+            </div>
+            <div class="form-actions">
+                <button type="submit" class="btn btn-primary"><?php echo icon('mail'); ?>Send message</button>
+            </div>
         </form>
-    </main>
-    <footer>
-        <img class="f_Logo" src="../images/footerlogo.png" alt="footer logo">
-    </footer>
-</body>
-</html>
+        <aside class="card info-card">
+            <h2 class="form-title">Visit us</h2>
+            <ul class="info-list">
+                <li><?php echo icon('clock'); ?><div><strong>Open 24/7</strong><span>Train any time, day or night.</span></div></li>
+                <li><?php echo icon('pin'); ?><div><strong>Gold Coast, Queensland</strong><span>Free parking 20 metres from the entrance.</span></div></li>
+                <li><?php echo icon('tag'); ?><div><strong>From $9.95 per week</strong><span>Includes free group fitness classes.</span></div></li>
+            </ul>
+        </aside>
+    </div>
+</section>
+<?php pageEnd(); ?>

@@ -12,7 +12,9 @@
     $description = trim($_POST['description'] ?? '');
 
     if ($class_name === '') {
-        exit('Please enter a class name. <a href="admin_addClass.php">Back</a>');
+        flash('Please enter a class name.');
+        redirect('admin_addClass.php');
     }
     addClass($dbConnect, $class_name, $description);
+    flash('Class added.', 'success');
     redirect('admin_editClass.php');

@@ -12,4 +12,5 @@
     if ($id > 0) {
         delLinkUserRoutine($dbConnect, $id);
     }
+    flash('Link removed.', 'success');
     redirect('admin_linkUserRoutine.php');

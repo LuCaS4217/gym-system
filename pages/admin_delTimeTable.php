@@ -12,4 +12,5 @@
     if ($id > 0) {
         delTimeTable($dbConnect, $id);
     }
+    flash('Timetable image deleted.', 'success');
     redirect('admin_editTimeTable.php');

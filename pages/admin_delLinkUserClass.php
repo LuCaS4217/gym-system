@@ -12,4 +12,5 @@
     if ($id > 0) {
         delLinkUserClass($dbConnect, $id);
     }
+    flash('Link removed.', 'success');
     redirect('admin_linkUserClass.php');

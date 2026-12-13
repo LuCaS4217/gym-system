@@ -13,7 +13,9 @@
     $description = trim($_POST['description'] ?? '');
 
     if ($id <= 0 || $class_name === '') {
-        exit('Please enter a class name. <a href="admin_editClass.php">Back</a>');
+        flash('Please enter a class name.');
+        redirect('admin_editClass.php');
     }
     updateClass($dbConnect, $id, $class_name, $description);
+    flash('Class updated.', 'success');
     redirect('admin_editClass.php');

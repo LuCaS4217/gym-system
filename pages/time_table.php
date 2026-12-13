@@ -6,80 +6,40 @@
     $validate = isLoggedIn();
 
 ?>
-<!DOCTYPE html>
-<html lang="en">
-
-<head>
-    <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Time Table</title>
-    <link rel="stylesheet" href="../css/style.css">
-</head>
-
-<body>
-    <header>
-        <div class="nav">
-            <div class="logo_box">
-                <a href="../index.php"><img class="logpic" src="../images/Logo2.png" alt="logo image"></a>
-            </div>
-            <div class="nav">
-                <a href="about.php" class="nav_btn">About</a>
-                <a href="equipament.php" class="nav_btn">Equipament</a>
-                <a href="time_table.php" class="nav_btn">Time-Table</a>
-                <a href="contact.php" class="nav_btn">Contact</a>
-                <?php
-                    if($validate){
-                        echo '<a href="logout.php?logout=logout" class="nav_btn">Logout</a>';
-                        echo '<a href="dashboard.php" class="nav_btn">dashboard</a>';
-                    }else{
-                        echo '<a href="login.php" class="nav_btn">Login</a>';
-                    }
-                ?>
-            </div>
+<?php pageStart('Timetable', 'timetable'); ?>
+<?php pageHeader('Class timetable', 'Free group fitness classes, included in every membership.', 'Group fitness'); ?>
+<section class="section">
+    <div class="container">
+        <div class="timetable-wrap">
+            <?php displayTimeTable($dbConnect); ?>
         </div>
-    </header>
-    <main>
-        <div class="time_box">
-            <?php
-                displayTimeTable($dbConnect);   
-            ?>
-            <br><br>        
-            <!-- <img src="../images/timetable.png" alt="time table image"><br><br> -->
-            <h1 class="h1-home">FITBLAST</h1>
-            <p class="p-home">
-                This class focuses on multiple stations dedicated to specific areas of the body (i.e., shoulders, core,
-                glutes) giving you maximum burn in a short amount of time!
-            </p><br><br>
-            <h1 class="h1-home">ZUMBA</h1>
-            <p class="p-home">
-                Zumba Fitness is a Latin-inspired cardio-dance workout that uses music and choreographed steps to form a
-                fitness party atmosphere. While many of the types of dance and music featured in the program are Latin
-                American inspired, classes can also contain everything from jazz to African beats to country to hip-hop
-                and pop.
-            </p><br><br>
-            <h1 class="h1-home">HIIT & SLIM</h1>
-            <p class="p-home">
-                Each exercise in each HIIT workout lasts only four minutes, but it’s likely to be one of the longest
-                four minutes you’ve ever endured.<br>
-
-                HIIT is great to get a quick workout in if you’re short on time, you need to switch up your routine, or
-                you want improve endurance and speed. Incorporate this type of workout into your fitness routine and
-                produce results.
-            </p><br><br>
-            <h1 class="h1-home">YOGA</h1>
-            <p class="p-home">
-                Yoga cultivates health and wellbeing (physical, emotional, mental and social) through the regular
-                practice of a range of many different techniques, including postures and movement, breath awareness and
-                breathing exercises, relaxation and concentration, self-inquiry and meditation.<br>
-
-                Yoga is an approach to life that values appropriate effort, based on balance and harmony, within each
-                person and with each other.
-            </p><br><br>
+    </div>
+</section>
+<section class="section section-alt">
+    <div class="container">
+        <div class="section-head">
+            <h2 class="section-title">Our classes</h2>
         </div>
-    </main>
-    <footer>
-        <img class="f_Logo" src="../images/footerlogo.png" alt="footer logo">
-    </footer>
-</body>
-
-</html>
+        <div class="card-grid card-grid-2">
+            <article class="card class-detail" id="fitblast">
+                <h3>Fitblast</h3>
+                <p>This class focuses on multiple stations dedicated to specific areas of the body (shoulders, core and glutes), giving you maximum burn in a short amount of time.</p>
+            </article>
+            <article class="card class-detail" id="zumba">
+                <h3>Zumba</h3>
+                <p>Zumba Fitness is a Latin-inspired cardio-dance workout that uses music and choreographed steps to create a fitness party atmosphere. Classes can also include everything from jazz and African beats to country, hip-hop and pop.</p>
+            </article>
+            <article class="card class-detail" id="hiit">
+                <h3>HIIT &amp; Slim</h3>
+                <p>Each exercise in a HIIT workout lasts only four minutes, but they're likely to be some of the longest four minutes you've ever endured.</p>
+                <p>HIIT is great when you're short on time, want to switch up your routine, or want to improve endurance and speed.</p>
+            </article>
+            <article class="card class-detail" id="yoga">
+                <h3>Yoga</h3>
+                <p>Yoga builds health and wellbeing (physical, emotional, mental and social) through postures and movement, breathing exercises, relaxation, concentration and meditation.</p>
+                <p>It's an approach to life that values balance and harmony, within each person and with each other.</p>
+            </article>
+        </div>
+    </div>
+</section>
+<?php pageEnd(); ?>

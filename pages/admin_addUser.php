@@ -8,58 +8,34 @@
     $validate = true;
 
 ?>
-<!DOCTYPE html>
-<html lang="en">
-<head>
-    <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Admin Add User</title>
-    <link rel="stylesheet" href="../css/style.css">
-</head>
-<body>
-    <header>
-        <div class="nav">
-            <div class="logo_box">
-                <a href="../index.php"><img class="logpic" src="../images/Logo2.png" alt="logo image"></a>
+<?php pageStart('Add user', 'dashboard'); ?>
+<?php pageHeader('Add user', 'Create a login for a member, trainer or admin.', 'Dashboard'); ?>
+<section class="section">
+    <div class="container">
+        <form class="form-card form-narrow" action="admin_addAction.php" method="POST">
+            <?php echo csrfField(); ?>
+            <div class="field">
+                <label for="f-username">Username</label>
+                <input id="f-username" type="text" name="username" class="input" autocomplete="off" required>
             </div>
-            <div class="nav">
-                <a href="about.php" class="nav_btn">About</a>
-                <a href="equipament.php" class="nav_btn">Equipament</a>
-                <a href="time_table.php" class="nav_btn">Time-Table</a>
-                <a href="contact.php" class="nav_btn">Contact</a>
-                <?php
-                    if($validate){
-                        echo '<a href="logout.php?logout=logout" class="nav_btn">Logout</a>';
-                        echo '<a href="dashboard.php" class="nav_btn">dashboard</a>';
-                    }else{
-                        echo '<a href="login.php" class="nav_btn">Login</a>';
-                    }
-                ?>
+            <div class="field">
+                <label for="f-password">Password</label>
+                <input id="f-password" type="password" name="password" class="input" autocomplete="new-password" required>
             </div>
-        </div>
-    </header>
-    <main>
-        <div class="banner_box">
-            <h1 class="h1-banner">
-                ADD User
-            </h1>
-        </div>
-        <form class="login_form" action="admin_addAction.php" method="POST">
-                    <?php echo csrfField(); ?>
-                    <p class="p-home">ADD</p><br>     
-                    <input type="text" name="username" class="ipt-form" placeholder=" Add Username"><BR>
-                    <input type="password" name="password" class="ipt-form" placeholder="Add Password"><BR><br>
-                    <select name="position">
-                        <option value="admin">admin</option>
-                        <option value="client">client</option>
-                        <option value="staff">Staff</option>
-                    </select>
-                    <input type="submit" class="send" value="ADD">
-                    
+            <div class="field">
+                <label for="f-position">Position</label>
+                <select id="f-position" name="position" class="input">
+                    <option value="client">Member (client)</option>
+                    <option value="staff">Staff / trainer</option>
+                    <option value="admin">Admin</option>
+                </select>
+            </div>
+
+            <div class="form-actions">
+                <a class="btn btn-ghost-dark" href="admin_editUser.php">Cancel</a>
+                <button type="submit" class="btn btn-primary">Add user</button>
+            </div>
         </form>
-    </main>
-    <footer>
-        <img class="f_Logo" src="../images/footerlogo.png" alt="footer logo">
-    </footer>
-</body>
-</html>
+    </div>
+</section>
+<?php pageEnd(); ?>

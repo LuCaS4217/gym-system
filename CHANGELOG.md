@@ -5,8 +5,33 @@ Versions follow `MAJOR.MINOR.PATCH`. Each release has a matching Git tag.
 
 ## [Unreleased]
 
+- Nothing yet.
+
+## [1.3.0] - 2026-12-13
+
+Design refresh: a dark and bold, more professional look.
+
 ### Added
 - `docs/hosting-options.md`: options for putting the system online with Cloudflare and Supabase (decision pending).
+- Shared page layout (`functions/layout.php`): one header, footer and page-title band for every page, instead of a copy in each file.
+- New home page: large photo section with "Join from $9.95/week" and "View timetable" buttons, a highlights strip (24/7, $9.95, free classes, free parking), a "Why Bull Power" section, class preview cards and a call-to-action band.
+- Footer with opening hours, location, parking and quick links.
+- Sticky header with a ☰ menu on phones (`js/site.js`).
+- Dashboard tiles with icons and live counts; staff and members see their own classes and routines.
+- Success and error messages shown on the page after every action (for example "User added."), instead of plain-text error pages.
+
+### Changed
+- New visual identity: Oswald headings and Inter body text (Google Fonts), colours taken from the logo (red and blue) on charcoal.
+- Every page rebuilt with the new layout; admin tables are now one clean table with Edit and Delete buttons and role badges.
+- All forms have visible labels, focus highlights, hints, and Cancel/Save buttons. A failed login goes back to the login form with a clear message.
+- Link pages: a "New link" form next to the list of current links.
+- Equipment photos have captions and better alt text.
+- The 1.6 MB `equip.png` photo is now `equip1.jpg` (94 KB); the header uses a cropped logo (`logo-header.png`).
+
+### Fixed
+- Name is now **Bull Power Gym** everywhere (the home page said "Power Bull Gym").
+- Spelling: "Equipament(s)" → "Equipment", "LOGOUT SECCESSFULL" → "You've been logged out", "Contact US!" → "Contact us", "Gold Coast having" and other typos.
+- Fonts that were never loaded ("Russo One", "cinzel"), which made most text fall back to Times New Roman.
 
 ## [1.2.0] - 2026-12-13
 

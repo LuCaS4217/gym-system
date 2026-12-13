@@ -15,7 +15,9 @@
     $reps       = trim($_POST['reps'] ?? '');
 
     if ($id <= 0 || $exercises === '') {
-        exit('Please enter the exercises. <a href="admin_editRoutine.php">Back</a>');
+        flash('Please enter the exercises.');
+        redirect('admin_editRoutine.php');
     }
     updateRoutine($dbConnect, $id, $exercises, $equipament, $sets, $reps);
+    flash('Routine updated.', 'success');
     redirect('admin_editRoutine.php');

@@ -4,61 +4,37 @@
     $dbConnect = dbLink();
 
     $validate = isLoggedIn();
+    // Already logged in: go straight to the dashboard
+    if ($validate) {
+        redirect('dashboard.php');
+    }
 
 ?>
-
-<!DOCTYPE html>
-<html lang="en">
-<head>
-    <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>login</title>
-    <link rel="stylesheet" href="../css/style.css">
-</head>
-<body>
-    <header>
-        <div class="nav">
-            <div class="logo_box">
-                <a href="../index.php"><img class="logpic" src="../images/Logo2.png" alt="logo image"></a>
+<?php pageStart('Member login', ''); ?>
+<?php pageHeader('Member login', 'Log in to see your classes, routines and dashboard.'); ?>
+<section class="section">
+    <div class="container">
+        <form class="form-card form-narrow" action="dashboard.php" method="POST">
+            <div class="field">
+                <label for="login-username">Username</label>
+                <input id="login-username" type="text" name="username" class="input" autocomplete="username" required autofocus>
             </div>
-            <div class="nav">
-                <a href="about.php" class="nav_btn">About</a>
-                <a href="equipament.php" class="nav_btn">Equipament</a>
-                <a href="time_table.php" class="nav_btn">Time-Table</a>
-                <a href="contact.php" class="nav_btn">Contact</a>
-                <?php
-                    if($validate){
-                        echo '<a href="logout.php?logout=logout" class="nav_btn">Logout</a>';
-                        echo '<a href="dashboard.php" class="nav_btn">dashboard</a>';
-                    }else{
-                        echo '<a href="login.php" class="nav_btn">Login</a>';
-                    }
-                ?>
+            <div class="field">
+                <label for="login-password">Password</label>
+                <input id="login-password" type="password" name="pwd" class="input" autocomplete="current-password" required>
             </div>
-        </div>
-    </header>
-    <main>
-        <div class="banner_box">
-            <h1 class="h1-banner">
-                Login Section
-            </h1>
-        </div>
-        <form class="login_form" action="dashboard.php" method="POST">
-                    <p class="p-home">*select your position</p><br>
-                            
-                    <input type="text" name="username" class="ipt-form" placeholder="Username"><BR>
-                    <input type="password" name="pwd" class="ipt-form" placeholder="Password"><BR><br>
-                    <select name="position">
-                        <option value="admin">admin</option>
-                        <option value="client">client</option>
-                        <option value="staff">Staff</option>
-                    </select>
-                    <BUtton type="submit"  class="send">Login</BUtton>
+            <div class="field">
+                <label for="login-position">I am a</label>
+                <select id="login-position" name="position" class="input">
+                    <option value="client">Member (client)</option>
+                    <option value="staff">Staff / trainer</option>
+                    <option value="admin">Admin</option>
+                </select>
+            </div>
+            <div class="form-actions">
+                <button type="submit" class="btn btn-primary btn-block"><?php echo icon('login'); ?>Log in</button>
+            </div>
         </form>
-    </main>
-    <footer>
-        <img class="f_Logo" src="../images/footerlogo.png" alt="footer logo">
-    </footer>
-</body>
-</html>
-<!-- needs to be done the position input check what can be a good input to make this and check if will works -->
+    </div>
+</section>
+<?php pageEnd(); ?>

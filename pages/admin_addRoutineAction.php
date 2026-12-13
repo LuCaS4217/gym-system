@@ -14,7 +14,9 @@
     $reps       = trim($_POST['reps'] ?? '');
 
     if ($exercises === '') {
-        exit('Please enter the exercises. <a href="admin_addRoutine.php">Back</a>');
+        flash('Please enter the exercises.');
+        redirect('admin_addRoutine.php');
     }
     addRoutine($dbConnect, $exercises, $equipament, $sets, $reps);
+    flash('Routine added.', 'success');
     redirect('admin_editRoutine.php');

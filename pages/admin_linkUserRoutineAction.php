@@ -13,4 +13,5 @@
     if ($clientid > 0 && $routineid > 0) {
         addUserRoutine($dbConnect, $clientid, $routineid);
     }
+    flash('User linked to the routine.', 'success');
     redirect('admin_linkUserRoutine.php');
