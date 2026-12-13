@@ -7,7 +7,9 @@ Visitors can browse the gym's information, and logged-in users get a dashboard b
 ## Features
 
 **Public pages**
-- Home, About, Equipment, Time-Table and Contact pages
+- Home, About, Equipment, Timetable and Contact pages
+- Home page with a hero banner, gym stats, a "why us" section, class cards and a call to action
+- Timetable page with the weekly timetable image and details for each class (Fitblast, Zumba, HIIT, Yoga)
 
 **Login and roles**
 - Login with username, password and position (admin / staff / client)
@@ -31,21 +33,31 @@ Visitors can browse the gym's information, and logged-in users get a dashboard b
 **Client dashboard**
 - See the classes and routines linked to them
 
+**Design**
+- Dark, bold look in the gym's red and blue, with Oswald headings and Inter body text
+- The same header, menu and footer on every page
+- Dashboard tiles with live counts, clean admin tables, and success or error messages after every action
+- Works on any screen, from small phones (320 px) to large desktops: the menu folds into a ☰ button and tables turn into cards on phones
+
 ## Tech stack
 
 - PHP 8.2 (with the PDO MySQL extension)
 - MySQL 5.7 (from MAMP)
-- HTML and CSS, with no frameworks
+- HTML, CSS and a small amount of plain JavaScript (the mobile menu), with no frameworks
+- Google Fonts: Oswald and Inter
 
 ## Project structure
 
 ```
-index.php              Home page
-pages/                 Public pages, login/logout, dashboard and admin_* actions
-functions/functions.php  Database connection and all database functions
-css/style.css          Styles
-images/                Site images
-database/gym.sql       Database export (tables + demo data)
+index.php                Home page
+pages/                   Public pages, login/logout, dashboard and admin_* pages
+functions/functions.php  Database connection, security helpers and all database functions
+functions/layout.php     Shared page layout: header, menu, page banner, messages, footer, icons
+css/style.css            All styles (mobile-first)
+js/site.js               Mobile menu button
+images/                  Site images
+database/gym.sql         Database export (tables + demo data)
+docs/                    Project notes, such as the hosting options
 ```
 
 ## Running it locally (Windows + MAMP)
@@ -60,7 +72,7 @@ database/gym.sql       Database export (tables + demo data)
    ```
 4. **Start the site.** In PowerShell, from the project folder, run:
    ```powershell
-   C:\MAMP\bin\php\php8.2.14\php.exe -n -d extension_dir=C:\MAMP\bin\php\php8.2.14\ext -d extension=pdo_mysql -d extension=mbstring -S localhost:8000
+   C:\MAMP\bin\php\php8.2.14\php.exe -n -d extension_dir=C:\MAMP\bin\php\php8.2.14\ext -d extension=pdo_mysql -d extension=mbstring -d extension=openssl -S localhost:8000
    ```
    Then open <http://localhost:8000>.
 
@@ -84,4 +96,11 @@ The options for hosting with Cloudflare and Supabase, with costs, are compared i
 
 ## Update history
 
-Every change to the system is recorded in [CHANGELOG.md](CHANGELOG.md), and each release is tagged in Git (`v1.0.0`, `v1.1.0`, …).
+Every change to the system is recorded in [CHANGELOG.md](CHANGELOG.md), and each release is tagged in Git and published on the [Releases page](https://github.com/LuCaS4217/gym-system/releases).
+
+| Version | What changed |
+|---------|--------------|
+| v1.3.0  | Design refresh: dark, bold professional look, shared layout, dashboard tiles, success and error messages |
+| v1.2.0  | Mobile-friendly on every screen size |
+| v1.1.0  | Security and bug fixes: role checks on every page, hashed passwords, CSRF and XSS protection |
+| v1.0.0  | First version on GitHub |

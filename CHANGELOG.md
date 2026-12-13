@@ -5,7 +5,8 @@ Versions follow `MAJOR.MINOR.PATCH`. Each release has a matching Git tag.
 
 ## [Unreleased]
 
-- Nothing yet.
+### Changed
+- README updated for v1.3.0: design features, new files (`functions/layout.php`, `js/site.js`), project structure, run command and a version table.
 
 ## [1.3.0] - 2026-12-13
 
