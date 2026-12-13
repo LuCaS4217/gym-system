@@ -5,7 +5,8 @@ Versions follow `MAJOR.MINOR.PATCH`. Each release has a matching Git tag.
 
 ## [Unreleased]
 
-- Nothing yet.
+### Added
+- `docs/hosting-options.md`: options for putting the system online with Cloudflare and Supabase (decision pending).
 
 ## [1.2.0] - 2026-12-13
 

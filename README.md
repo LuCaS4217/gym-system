@@ -78,6 +78,10 @@ These accounts are in `database/gym.sql`. They are for local testing only.
 
 On the login page, choose the position that matches the account.
 
+## Putting it online
+
+The options for hosting with Cloudflare and Supabase, with costs, are compared in [docs/hosting-options.md](docs/hosting-options.md).
+
 ## Update history
 
 Every change to the system is recorded in [CHANGELOG.md](CHANGELOG.md), and each release is tagged in Git (`v1.0.0`, `v1.1.0`, …).
