@@ -4,6 +4,9 @@ A PHP + MySQL website and management system for a fictional gym, **Bull Power Gy
 Visitors can browse the gym's information, and logged-in users get a dashboard based on their role:
 **admin**, **staff** (trainer) or **client**.
 
+**Live demo:** https://gym-system.lucas-alamino2009.workers.dev (log in with the demo accounts below).
+The first visit after a quiet spell takes a few seconds while the server wakes up.
+
 ## Features
 
 **Public pages**
@@ -92,7 +95,9 @@ On the login page, choose the position that matches the account.
 
 ## Putting it online
 
-The options for hosting with Cloudflare and Supabase, with costs, are compared in [docs/hosting-options.md](docs/hosting-options.md).
+The live site runs the PHP code in a Cloudflare Container, with the database on Supabase (Postgres).
+Every push to `main` deploys automatically through GitHub Actions.
+Setup and details: [docs/deploy-cloudflare.md](docs/deploy-cloudflare.md). The options that were compared: [docs/hosting-options.md](docs/hosting-options.md).
 
 ## Update history
 
@@ -100,6 +105,7 @@ Every change to the system is recorded in [CHANGELOG.md](CHANGELOG.md), and each
 
 | Version | What changed |
 |---------|--------------|
+| v1.4.0  | Online: Cloudflare Containers + Supabase Postgres, automatic deploys from GitHub |
 | v1.3.0  | Design refresh: dark, bold professional look, shared layout, dashboard tiles, success and error messages |
 | v1.2.0  | Mobile-friendly on every screen size |
 | v1.1.0  | Security and bug fixes: role checks on every page, hashed passwords, CSRF and XSS protection |
