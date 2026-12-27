@@ -1,0 +1,28 @@
+// Cloudflare Worker that sends every request to one PHP container (see Dockerfile).
+// Deploy with: npx wrangler deploy   (Docker Desktop must be running)
+{
+  "name": "gym-system",
+  "main": "src/index.ts",
+  "compatibility_date": "2026-12-27",
+  "containers": [
+    {
+      "class_name": "GymContainer",
+      "image": "./Dockerfile",
+      "max_instances": 1,
+      "instance_type": "basic"
+    }
+  ],
+  "durable_objects": {
+    "bindings": [{ "class_name": "GymContainer", "name": "GYM_CONTAINER" }]
+  },
+  "migrations": [{ "tag": "v1", "new_sqlite_classes": ["GymContainer"] }],
+  // Supabase connection (session pooler). Not secret, so kept here.
+  // Only the password is a secret: `npx wrangler secret put DB_PASS` (or the DB_PASS secret in GitHub Actions).
+  "vars": {
+    "DB_DRIVER": "pgsql",
+    "DB_HOST": "aws-1-ap-southeast-2.pooler.supabase.com",
+    "DB_PORT": "5432",
+    "DB_NAME": "postgres",
+    "DB_USER": "postgres.mtbhvblwmsbvzghkbfpv"
+  }
+}

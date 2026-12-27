@@ -5,7 +5,14 @@ Versions follow `MAJOR.MINOR.PATCH`. Each release has a matching Git tag.
 
 ## [Unreleased]
 
+### Added
+- Cloudflare deployment (option B): `Dockerfile` (PHP 8.2 + Apache), `docker/php.ini`, a Worker (`src/index.ts`, `wrangler.jsonc`) that runs the site in a Cloudflare Container, and step-by-step instructions in `docs/deploy-cloudflare.md`.
+- GitHub Action (`.github/workflows/deploy.yml`) that builds and deploys to Cloudflare on every push to `main`, so Docker isn't needed on your PC.
+- `database/gym_postgres.sql`: the database converted to Postgres for Supabase (test class "aaaaa" removed, stray line breaks in two routines cleaned up).
+
 ### Changed
+- The database login is read from environment settings (`DB_DRIVER`, `DB_HOST`, `DB_PORT`, `DB_NAME`, `DB_USER`, `DB_PASS`), with the local MAMP values as defaults. The app works with both MySQL and Postgres.
+- Removed MySQL-only backtick quoting from two queries.
 - README updated for v1.3.0: design features, new files (`functions/layout.php`, `js/site.js`), project structure, run command and a version table.
 
 ## [1.3.0] - 2026-12-13

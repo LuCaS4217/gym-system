@@ -3,20 +3,37 @@
 // DATABASE
 // ---------------------------------------------------------------------------
 
-// One shared PDO connection. Stops the page with a clear message if MySQL is down.
+// Read a setting from the environment, or use the local default.
+function env($name, $default){
+    $value = getenv($name);
+    return ($value === false || $value === '') ? $default : $value;
+}
+
+// One shared PDO connection. Stops the page with a clear message if the database is down.
+// Locally it uses MAMP's MySQL. Online, environment settings point it at Postgres (Supabase):
+// DB_DRIVER=pgsql, DB_HOST, DB_PORT, DB_NAME, DB_USER, DB_PASS.
 function dbLink(){
     static $pdo = null;
     if ($pdo !== null) {
         return $pdo;
     }
 
-    $db_user = 'mri';
-    $db_pass = 'password';
-    $db_host = 'localhost';
-    $db_name = 'gym';
+    $driver  = env('DB_DRIVER', 'mysql');
+    $db_host = env('DB_HOST', 'localhost');
+    $db_name = env('DB_NAME', 'gym');
+    $db_user = env('DB_USER', 'mri');
+    $db_pass = env('DB_PASS', 'password');
+
+    if ($driver === 'pgsql') {
+        $db_port = env('DB_PORT', '5432');
+        $dsn = "pgsql:host=$db_host;port=$db_port;dbname=$db_name;sslmode=require";
+    } else {
+        $db_port = env('DB_PORT', '3306');
+        $dsn = "mysql:host=$db_host;port=$db_port;dbname=$db_name;charset=utf8mb4";
+    }
 
     try {
-        $pdo = new PDO("mysql:host=$db_host;dbname=$db_name;charset=utf8mb4", $db_user, $db_pass, [
+        $pdo = new PDO($dsn, $db_user, $db_pass, [
             PDO::ATTR_ERRMODE            => PDO::ERRMODE_EXCEPTION,
             PDO::ATTR_DEFAULT_FETCH_MODE => PDO::FETCH_ASSOC,
         ]);
@@ -96,7 +113,8 @@ function countRows($dbConnect, $table){
     if (!in_array($table, $allowed, true)) {
         return 0;
     }
-    return (int)$dbConnect->query("SELECT COUNT(*) FROM `$table`")->fetchColumn();
+    // No quotes around the name: works in both MySQL and Postgres (it is checked against the list above)
+    return (int)$dbConnect->query("SELECT COUNT(*) FROM $table")->fetchColumn();
 }
 
 // ---------------------------------------------------------------------------
@@ -179,7 +197,7 @@ function returnRowField($dbConnect, $table, $id, $fieldName){
     if (!isset($allowed[$table]) || !in_array($fieldName, $allowed[$table], true)) {
         return null;
     }
-    $stmt = $dbConnect->prepare("SELECT `$fieldName` FROM `$table` WHERE id = :id LIMIT 1");
+    $stmt = $dbConnect->prepare("SELECT $fieldName FROM $table WHERE id = :id LIMIT 1");
     $stmt->execute([':id' => (int)$id]);
     $value = $stmt->fetchColumn();
     return $value === false ? null : $value;

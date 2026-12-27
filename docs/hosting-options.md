@@ -1,6 +1,6 @@
 # Hosting options: putting Gym System online
 
-**Status:** decision pending (13 Dec 2026). Option B looks like the best fit and is being checked against the budget.
+**Status:** option B chosen (27 Dec 2026), for a portfolio demo. Setup steps: [deploy-cloudflare.md](deploy-cloudflare.md).
 
 Gym System is PHP + MySQL. These are the ways to put it online with Cloudflare and Supabase.
 
